@@ -135,3 +135,15 @@ public import Wychelean.Signatures.MLDSA.Properties
 /-- info: 'Wychelean.Signatures.MLDSA.norm_neg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.norm_neg
+
+/-- info: 'Wychelean.Signatures.MLDSA.BitsToInteger_IntegerToBits' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.BitsToInteger_IntegerToBits
+
+/-- info: 'Wychelean.Signatures.MLDSA.SimpleBitUnpack_SimpleBitPack' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.SimpleBitUnpack_SimpleBitPack
+
+/-- info: 'Wychelean.Signatures.MLDSA.BitUnpack_BitPack' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.BitUnpack_BitPack
