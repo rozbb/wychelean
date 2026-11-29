@@ -49,7 +49,7 @@ end Bounds
 
 open Bounds
 
-/-! ## Algorithm 22 -pkEncode(ρ, 𝐭₁)
+/-! ## Algorithm 22 - pkEncode(ρ, 𝐭₁)
 
 The coefficients of `𝐭₁` must be in `[0, 2^{bitlen (q−1) − d} − 1]`. -/
 def pkEncode (p : ParameterSet) (ρ : Seed) (t₁ : Vector R (k p)) : ByteVec (pkLen p) :=
@@ -58,14 +58,14 @@ def pkEncode (p : ParameterSet) (ρ : Seed) (t₁ : Vector R (k p)) : ByteVec (p
       SimpleBitPack t₁ᵢ (2 ^ (bitlen (q - 1) - d) - 1)).flatten                 -- Alg. 22, step 3
   pk.cast (pkLayout p).symm                                                     -- Alg. 22, step 5
 
-/-! ## Algorithm 23 -pkDecode(pk) -/
+/-! ## Algorithm 23 - pkDecode(pk) -/
 def pkDecode (p : ParameterSet) (pk : ByteVec (pkLen p)) : Seed × Vector R (k p) :=
   let (ρ, z) := split (pk.cast (pkLayout p)) 32 (k p * t₁Len)                   -- Alg. 23, step 1
   let t₁ := z.unflatten.map fun zᵢ =>                                           -- Alg. 23, step 2
     SimpleBitUnpack zᵢ (2 ^ (bitlen (q - 1) - d) - 1)                           -- Alg. 23, step 3
   (ρ, t₁)                                                                       -- Alg. 23, step 5
 
-/-! ## Algorithm 24 -skEncode(ρ, K, tr, 𝐬₁, 𝐬₂, 𝐭₀)
+/-! ## Algorithm 24 - skEncode(ρ, K, tr, 𝐬₁, 𝐬₂, 𝐭₀)
 
 The coefficients of `𝐬₁` and `𝐬₂` must be in `[−η, η]`, those of `𝐭₀` in
 `[−2^{d−1} + 1, 2^{d−1}]`. -/
@@ -80,7 +80,7 @@ def skEncode (p : ParameterSet) (ρ K : Seed) (tr : ByteVec 64) (s₁ : Vector R
     BitPack t₀ᵢ (2 ^ (d - 1) - 1) (2 ^ (d - 1))).flatten                        -- Alg. 24, step 9
   sk.cast (skLayout p).symm                                                     -- Alg. 24, step 11
 
-/-! ## Algorithm 25 -skDecode(sk)
+/-! ## Algorithm 25 - skDecode(sk)
 
 The coefficients of `𝐬₁` and `𝐬₂` may lie outside `[−η, η]` if the input is malformed. -/
 def skDecode (p : ParameterSet) (sk : ByteVec (skLen p)) :
@@ -99,7 +99,7 @@ def skDecode (p : ParameterSet) (sk : ByteVec (skLen p)) :
     BitUnpack wᵢ (2 ^ (d - 1) - 1) (2 ^ (d - 1))                                -- Alg. 25, step 9
   (ρ, K, tr, s₁, s₂, t₀)                                                        -- Alg. 25, step 11
 
-/-! ## Algorithm 26 -sigEncode(c̃, 𝐳, 𝐡)
+/-! ## Algorithm 26 - sigEncode(c̃, 𝐳, 𝐡)
 
 The coefficients of `𝐳` must be in `[−γ₁ + 1, γ₁]`. -/
 def sigEncode (p : ParameterSet) («c̃» : ByteVec («λ» p / 4)) (z : Vector R (ℓ p))
@@ -110,7 +110,7 @@ def sigEncode (p : ParameterSet) («c̃» : ByteVec («λ» p / 4)) (z : Vector 
   let σ := σ ‖ HintBitPack p h                                                  -- Alg. 26, step 5
   σ.cast (sigLayout p).symm                                                     -- Alg. 26, step 6
 
-/-! ## Algorithm 27 -sigDecode(σ)
+/-! ## Algorithm 27 - sigDecode(σ)
 
 The hint is `none` when it was not properly encoded (`⊥`). -/
 def sigDecode (p : ParameterSet) (σ : ByteVec (sigLen p)) :
@@ -123,7 +123,7 @@ def sigDecode (p : ParameterSet) (σ : ByteVec (sigLen p)) :
   let h := HintBitUnpack p y                                                    -- Alg. 27, step 5
   («c̃», z, h)                                                                   -- Alg. 27, step 6
 
-/-! ## Algorithm 28 -w1Encode(𝐰₁)
+/-! ## Algorithm 28 - w1Encode(𝐰₁)
 
 The coefficients of `𝐰₁` must be in `[0, (q − 1)/(2γ₂) − 1]`. -/
 def w1Encode (p : ParameterSet) (w₁ : Vector R (k p)) :

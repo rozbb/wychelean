@@ -45,7 +45,7 @@ def G.Finalize ctx := SHA3.SHAKE128.finalize ctx
 
 def G.Squeeze ctx (ℓ : ℕ) := SHA3.SHAKE128.squeeze ctx ℓ
 
-/-! ## Algorithm 29 -SampleInBall(ρ) -/
+/-! ## Algorithm 29 - SampleInBall(ρ) -/
 def SampleInBall (p : ParameterSet) (ρ : ByteVec («λ» p / 4)) : R := Id.run do
   have := τ_le p
   let mut c : Vector ℤ 256 := Vector.replicate 256 0                            -- Alg. 29, step 1
@@ -68,7 +68,7 @@ def SampleInBall (p : ParameterSet) (ρ : ByteVec («λ» p / 4)) : R := Id.run 
     c := c.set j.toNat ((-1) ^ h[i + τ p - 256].toNat)                          -- Alg. 29, step 12
   return ⟨c⟩                                                                    -- Alg. 29, step 14
 
-/-! ## Algorithm 30 -RejNTTPoly(ρ) -/
+/-! ## Algorithm 30 - RejNTTPoly(ρ) -/
 def RejNTTPoly (ρ : ByteVec 34) : Tq := Id.run do
   let mut «â» : Vector Zq 256 := Vector.replicate 256 0
   let mut j := 0                                                                -- Alg. 30, step 1
@@ -83,7 +83,7 @@ def RejNTTPoly (ρ : ByteVec 34) : Tq := Id.run do
       j := j + 1                                                                -- Alg. 30, step 8
   return ⟨«â»⟩                                                                  -- Alg. 30, step 11
 
-/-! ## Algorithm 31 -RejBoundedPoly(ρ) -/
+/-! ## Algorithm 31 - RejBoundedPoly(ρ) -/
 def RejBoundedPoly (p : ParameterSet) (ρ : ByteVec 66) : R := Id.run do
   let mut a : Vector ℤ 256 := Vector.replicate 256 0
   let mut j := 0                                                                -- Alg. 31, step 1
@@ -103,7 +103,7 @@ def RejBoundedPoly (p : ParameterSet) (ρ : ByteVec 66) : R := Id.run do
       j := j + 1                                                                -- Alg. 31, step 14
   return ⟨a⟩                                                                    -- Alg. 31, step 17
 
-/-! ## Algorithm 32 -ExpandA(ρ) -/
+/-! ## Algorithm 32 - ExpandA(ρ) -/
 def ExpandA (p : ParameterSet) (ρ : Seed) : Mat Tq (k p) (ℓ p) := Id.run do
   let mut «Â» : Mat Tq (k p) (ℓ p) := Vector.replicate _ (Vector.replicate _ 0)
   for r in [0:k p] do                                                           -- Alg. 32, step 1
@@ -112,7 +112,7 @@ def ExpandA (p : ParameterSet) (ρ : Seed) : Mat Tq (k p) (ℓ p) := Id.run do
       «Â» := «Â».set r s (RejNTTPoly ρ')                                        -- Alg. 32, step 4
   return «Â»                                                                    -- Alg. 32, step 7
 
-/-! ## Algorithm 33 -ExpandS(ρ) -/
+/-! ## Algorithm 33 - ExpandS(ρ) -/
 def ExpandS (p : ParameterSet) (ρ : ByteVec 64) : Vector R (ℓ p) × Vector R (k p) := Id.run do
   let mut s₁ : Vector R (ℓ p) := Vector.replicate _ 0
   let mut s₂ : Vector R (k p) := Vector.replicate _ 0
@@ -127,7 +127,7 @@ theorem Bounds.expandMask_len (p : ParameterSet) :
     32 * (1 + bitlen (γ₁ p - 1)) = 32 * bitlen (γ₁ p - 1 + γ₁ p) := by
   cases p <;> decide
 
-/-! ## Algorithm 34 -ExpandMask(ρ, μ) -/
+/-! ## Algorithm 34 - ExpandMask(ρ, μ) -/
 def ExpandMask (p : ParameterSet) (ρ : ByteVec 64) (μ : ℕ) : Vector R (ℓ p) := Id.run do
   let mut y : Vector R (ℓ p) := Vector.replicate _ 0
   let c := 1 + bitlen (γ₁ p - 1)                                                -- Alg. 34, step 1
