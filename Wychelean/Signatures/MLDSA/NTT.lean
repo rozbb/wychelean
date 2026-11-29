@@ -47,7 +47,7 @@ end NTT
 
 open NTT
 
-/-! ## Algorithm 41 — NTT(w)
+/-! ## Algorithm 41 -NTT(w)
 
 The loops `while len ≥ 1` and `while start < 256` are written as loops over the values that
 `len` and `start` take; `zetas[m]` is `ζ^BitRev₈(m) mod q` (Appendix B). -/
@@ -66,7 +66,7 @@ def Polynomial.NTT (w : Rq) : Tq := Id.run do
         «ŵ» := «ŵ».set j («ŵ»[j] + t)                                           -- Alg. 41, step 14
   return ⟨«ŵ»⟩                                                                  -- Alg. 41, step 20
 
-/-! ## Algorithm 42 — NTT⁻¹(ŵ) -/
+/-! ## Algorithm 42 -NTT⁻¹(ŵ) -/
 def Tq.NTTInv («ŵ» : Tq) : Rq := Id.run do
   let mut w := «ŵ».coeffs                                                       -- Alg. 42, steps 1–3
   let mut m := 256                                                              -- Alg. 42, step 4
@@ -87,7 +87,7 @@ def Tq.NTTInv («ŵ» : Tq) : Rq := Id.run do
     w := w.set j (f * w[j])                                                     -- Alg. 42, step 23
   return ⟨w⟩                                                                    -- Alg. 42, step 25
 
-/-! ## Algorithm 44 — AddNTT(â, b̂) -/
+/-! ## Algorithm 44 -AddNTT(â, b̂) -/
 def AddNTT («â» «b̂» : Tq) : Tq := Id.run do
   let mut «ĉ» : Vector Zq 256 := Vector.replicate 256 0
   for hi : i in [0:256] do                                                      -- Alg. 44, step 1
@@ -95,7 +95,7 @@ def AddNTT («â» «b̂» : Tq) : Tq := Id.run do
     «ĉ» := «ĉ».set i («â»[i] + «b̂»[i])                                          -- Alg. 44, step 2
   return ⟨«ĉ»⟩                                                                  -- Alg. 44, step 4
 
-/-! ## Algorithm 45 — MultiplyNTT(â, b̂) -/
+/-! ## Algorithm 45 -MultiplyNTT(â, b̂) -/
 def MultiplyNTT («â» «b̂» : Tq) : Tq := Id.run do
   let mut «ĉ» : Vector Zq 256 := Vector.replicate 256 0
   for hi : i in [0:256] do                                                      -- Alg. 45, step 1
@@ -103,7 +103,7 @@ def MultiplyNTT («â» «b̂» : Tq) : Tq := Id.run do
     «ĉ» := «ĉ».set i («â»[i] * «b̂»[i])                                          -- Alg. 45, step 2
   return ⟨«ĉ»⟩                                                                  -- Alg. 45, step 4
 
-/-! ## Algorithm 46 — AddVectorNTT(𝐯̂, 𝐰̂) -/
+/-! ## Algorithm 46 -AddVectorNTT(𝐯̂, 𝐰̂) -/
 def AddVectorNTT {l : ℕ} («v̂» «ŵ» : Vector Tq l) : Vector Tq l := Id.run do
   let mut «û» : Vector Tq l := Vector.replicate l 0
   for hi : i in [0:l] do                                                        -- Alg. 46, step 1
@@ -111,7 +111,7 @@ def AddVectorNTT {l : ℕ} («v̂» «ŵ» : Vector Tq l) : Vector Tq l := Id.ru
     «û» := «û».set i (AddNTT «v̂»[i] «ŵ»[i])                                     -- Alg. 46, step 2
   return «û»                                                                    -- Alg. 46, step 4
 
-/-! ## Algorithm 47 — ScalarVectorNTT(ĉ, 𝐯̂) -/
+/-! ## Algorithm 47 -ScalarVectorNTT(ĉ, 𝐯̂) -/
 def ScalarVectorNTT {l : ℕ} («ĉ» : Tq) («v̂» : Vector Tq l) : Vector Tq l := Id.run do
   let mut «ŵ» : Vector Tq l := Vector.replicate l 0
   for hi : i in [0:l] do                                                        -- Alg. 47, step 1
@@ -119,7 +119,7 @@ def ScalarVectorNTT {l : ℕ} («ĉ» : Tq) («v̂» : Vector Tq l) : Vector Tq 
     «ŵ» := «ŵ».set i (MultiplyNTT «ĉ» «v̂»[i])                                   -- Alg. 47, step 2
   return «ŵ»                                                                    -- Alg. 47, step 4
 
-/-! ## Algorithm 48 — MatrixVectorNTT(𝐌̂, 𝐯̂) -/
+/-! ## Algorithm 48 -MatrixVectorNTT(𝐌̂, 𝐯̂) -/
 def MatrixVectorNTT {k l : ℕ} («M̂» : Mat Tq k l) («v̂» : Vector Tq l) : Vector Tq k := Id.run do
   let mut «ŵ» : Vector Tq k := Vector.replicate k 0                             -- Alg. 48, step 1
   for hi : i in [0:k] do                                                        -- Alg. 48, step 2

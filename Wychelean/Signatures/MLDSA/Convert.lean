@@ -36,7 +36,7 @@ end Bounds
 
 open Bounds
 
-/-! ## Algorithm 9 — IntegerToBits(x, α) -/
+/-! ## Algorithm 9 -IntegerToBits(x, α) -/
 def IntegerToBits (x α : ℕ) : Vector Bit α := Id.run do
   let mut y : Vector Bit α := Vector.replicate α 0
   let mut x' := x                                                               -- Alg. 9, step 1
@@ -45,14 +45,14 @@ def IntegerToBits (x α : ℕ) : Vector Bit α := Id.run do
     x' := x' / 2                                                                -- Alg. 9, step 4
   return y                                                                      -- Alg. 9, step 6
 
-/-! ## Algorithm 10 — BitsToInteger(y, α) -/
+/-! ## Algorithm 10 -BitsToInteger(y, α) -/
 def BitsToInteger {α : ℕ} (y : Vector Bit α) : ℕ := Id.run do
   let mut x := 0                                                                -- Alg. 10, step 1
   for hi : i in [1:α + 1] do                                                    -- Alg. 10, step 2
     x := 2 * x + y[α - i].toNat                                                 -- Alg. 10, step 3
   return x                                                                      -- Alg. 10, step 5
 
-/-! ## Algorithm 11 — IntegerToBytes(x, α) -/
+/-! ## Algorithm 11 -IntegerToBytes(x, α) -/
 def IntegerToBytes (x α : ℕ) : ByteVec α := Id.run do
   let mut y : ByteVec α := Vector.replicate α 0
   let mut x' := x                                                               -- Alg. 11, step 1
@@ -61,7 +61,7 @@ def IntegerToBytes (x α : ℕ) : ByteVec α := Id.run do
     x' := x' / 256                                                              -- Alg. 11, step 4
   return y                                                                      -- Alg. 11, step 6
 
-/-! ## Algorithm 14 — CoeffFromThreeBytes(b₀, b₁, b₂) -/
+/-! ## Algorithm 14 -CoeffFromThreeBytes(b₀, b₁, b₂) -/
 def CoeffFromThreeBytes (b₀ b₁ b₂ : Byte) : Option Zq := Id.run do
   let mut b₂' := b₂.toNat                                                       -- Alg. 14, step 1
   if b₂' > 127 then                                                             -- Alg. 14, step 2
@@ -70,14 +70,14 @@ def CoeffFromThreeBytes (b₀ b₁ b₂ : Byte) : Option Zq := Id.run do
   if z < q then return some (z : Zq)                                            -- Alg. 14, step 6
   else return none                                                              -- Alg. 14, step 7
 
-/-! ## Algorithm 15 — CoeffFromHalfByte(b) -/
+/-! ## Algorithm 15 -CoeffFromHalfByte(b) -/
 def CoeffFromHalfByte (p : ParameterSet) (b : ℕ) : Option ℤ :=
   if η p = 2 ∧ b < 15 then some (2 - (b % 5 : ℕ))                               -- Alg. 15, step 1
   else
     if η p = 4 ∧ b < 9 then some (4 - b)                                        -- Alg. 15, step 3
     else none                                                                   -- Alg. 15, step 4
 
-/-! ## Algorithm 16 — SimpleBitPack(w, b)
+/-! ## Algorithm 16 -SimpleBitPack(w, b)
 
 The coefficients of `w` must be in `[0, b]`. -/
 def SimpleBitPack (w : R) (b : ℕ) : ByteVec (32 * bitlen b) :=
@@ -85,7 +85,7 @@ def SimpleBitPack (w : R) (b : ℕ) : ByteVec (32 * bitlen b) :=
     IntegerToBits w[i].toNat (bitlen b)).flatten                                -- Alg. 16, step 3
   bitsToBytes (z.cast (by omega))                                               -- Alg. 16, step 5
 
-/-! ## Algorithm 17 — BitPack(w, a, b)
+/-! ## Algorithm 17 -BitPack(w, a, b)
 
 The coefficients of `w` must be in `[−a, b]`. -/
 def BitPack (w : R) (a b : ℕ) : ByteVec (32 * bitlen (a + b)) :=
@@ -93,21 +93,21 @@ def BitPack (w : R) (a b : ℕ) : ByteVec (32 * bitlen (a + b)) :=
     IntegerToBits (b - w[i]).toNat (bitlen (a + b))).flatten                    -- Alg. 17, step 3
   bitsToBytes (z.cast (by omega))                                               -- Alg. 17, step 5
 
-/-! ## Algorithm 18 — SimpleBitUnpack(v, b) -/
+/-! ## Algorithm 18 -SimpleBitUnpack(v, b) -/
 def SimpleBitUnpack {n : ℕ} (v : ByteVec n) (b : ℕ) (h : n = 32 * bitlen b := by rfl) : R :=
   let c := bitlen b                                                             -- Alg. 18, step 1
   let z : Vector (Vector Bit c) 256 :=
     (bytesToBits v).cast (by omega) |>.unflatten                                -- Alg. 18, step 2
   Polynomial.ofFn fun i => (BitsToInteger z[i] : ℕ)                             -- Alg. 18, steps 3–6
 
-/-! ## Algorithm 19 — BitUnpack(v, a, b) -/
+/-! ## Algorithm 19 -BitUnpack(v, a, b) -/
 def BitUnpack {n : ℕ} (v : ByteVec n) (a b : ℕ) (h : n = 32 * bitlen (a + b) := by rfl) : R :=
   let c := bitlen (a + b)                                                       -- Alg. 19, step 1
   let z : Vector (Vector Bit c) 256 :=
     (bytesToBits v).cast (by omega) |>.unflatten                                -- Alg. 19, step 2
   Polynomial.ofFn fun i => b - (BitsToInteger z[i] : ℕ)                         -- Alg. 19, steps 3–6
 
-/-! ## Algorithm 20 — HintBitPack(𝐡)
+/-! ## Algorithm 20 -HintBitPack(𝐡)
 
 The polynomials of `𝐡` must have collectively at most `ω` nonzero coefficients. -/
 def HintBitPack (p : ParameterSet) (h : Vector R₂ (k p)) : ByteVec (ω p + k p) := Id.run do
@@ -121,7 +121,7 @@ def HintBitPack (p : ParameterSet) (h : Vector R₂ (k p)) : ByteVec (ω p + k p
     y := y.set (ω p + i) (Index : Byte)                                         -- Alg. 20, step 10
   return y                                                                      -- Alg. 20, step 12
 
-/-! ## Algorithm 21 — HintBitUnpack(y) -/
+/-! ## Algorithm 21 -HintBitUnpack(y) -/
 def HintBitUnpack (p : ParameterSet) (y : ByteVec (ω p + k p)) : Option (Vector R₂ (k p)) :=
   Id.run do
   let mut h : Utils.Linear.Mat Bit (k p) 256 := Vector.replicate _ (Vector.replicate _ 0)  -- Alg. 21, step 1

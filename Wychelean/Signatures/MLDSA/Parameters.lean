@@ -219,14 +219,14 @@ abbrev β (p : ParameterSet) : ℕ := τ p * η p
   | .ML_DSA_65 => 55
   | .ML_DSA_87 => 75
 
-/-! ### Sizes in bytes (Table 2) -/
+/-! ### Sizes in bytes (§5, Table 2) -/
 
 /-- The seeds `ξ`, `ρ`, `K` and `rnd` are 32 bytes (§5, §6). -/
 abbrev seedLen : ℕ := 32
 abbrev Seed := ByteVec seedLen
 /-- Public key: `32 + 32k(bitlen (q − 1) − d)` (Algorithm 22). -/
 abbrev pkLen (p : ParameterSet) : ℕ := 32 + 32 * k p * (bitlen (q - 1) - d)
-/-- Private key: `32 + 32 + 64 + 32 ⋅ ((ℓ + k) ⋅ bitlen (2η) + dk)` (Algorithm 24). -/
+/-- Private key: `32 + 32 + 64 + 32 ⋅ ((ℓ + k) ⋅ bitlen (2η) + dk)` (Algorithm 25). -/
 abbrev skLen (p : ParameterSet) : ℕ :=
   32 + 32 + 64 + 32 * ((ℓ p + k p) * bitlen (2 * η p) + d * k p)
 /-- Signature: `λ/4 + ℓ ⋅ 32 ⋅ (1 + bitlen (γ₁ − 1)) + ω + k` (Algorithm 26). -/

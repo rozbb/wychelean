@@ -11,13 +11,13 @@ namespace Wychelean.Signatures.MLDSA
 open Wychelean
 open scoped Wychelean.Notations
 
-/-! ## Algorithm 35 — Power2Round(r) -/
+/-! ## Algorithm 35 -Power2Round(r) -/
 def Power2Round (r : Zq) : ℤ × ℤ :=
   let «r⁺» : ℤ := r.val                                                         -- Alg. 35, step 1
   let r₀ := «r⁺» mod± 2 ^ d                                                     -- Alg. 35, step 2
   ((«r⁺» - r₀) / 2 ^ d, r₀)                                                     -- Alg. 35, step 3
 
-/-! ## Algorithm 36 — Decompose(r) -/
+/-! ## Algorithm 36 -Decompose(r) -/
 def Decompose (p : ParameterSet) (r : Zq) : ℤ × ℤ := Id.run do
   let «r⁺» : ℤ := r.val                                                         -- Alg. 36, step 1
   let mut r₀ := «r⁺» mod± (2 * γ₂ p)                                            -- Alg. 36, step 2
@@ -28,23 +28,23 @@ def Decompose (p : ParameterSet) (r : Zq) : ℤ × ℤ := Id.run do
   else r₁ := («r⁺» - r₀) / (2 * γ₂ p)                                           -- Alg. 36, step 6
   return (r₁, r₀)                                                               -- Alg. 36, step 8
 
-/-! ## Algorithm 37 — HighBits(r) -/
+/-! ## Algorithm 37 -HighBits(r) -/
 def HighBits (p : ParameterSet) (r : Zq) : ℤ :=
   let (r₁, _) := Decompose p r                                                  -- Alg. 37, step 1
   r₁                                                                            -- Alg. 37, step 2
 
-/-! ## Algorithm 38 — LowBits(r) -/
+/-! ## Algorithm 38 -LowBits(r) -/
 def LowBits (p : ParameterSet) (r : Zq) : ℤ :=
   let (_, r₀) := Decompose p r                                                  -- Alg. 38, step 1
   r₀                                                                            -- Alg. 38, step 2
 
-/-! ## Algorithm 39 — MakeHint(z, r) -/
+/-! ## Algorithm 39 -MakeHint(z, r) -/
 def MakeHint (p : ParameterSet) (z r : Zq) : Bit :=
   let r₁ := HighBits p r                                                        -- Alg. 39, step 1
   let v₁ := HighBits p (r + z)                                                  -- Alg. 39, step 2
   r₁ ≠ v₁                                                                       -- Alg. 39, step 3
 
-/-! ## Algorithm 40 — UseHint(h, r) -/
+/-! ## Algorithm 40 -UseHint(h, r) -/
 def UseHint (p : ParameterSet) (h : Bit) (r : Zq) : ℤ :=
   let m : ℤ := (q - 1) / (2 * γ₂ p)                                             -- Alg. 40, step 1
   let (r₁, r₀) := Decompose p r                                                 -- Alg. 40, step 2

@@ -22,7 +22,7 @@ open PolyVector (NTT numberOfOnes)
 open Tq (NTTInv)
 open NTTVector (NTTInv)
 
-/-! ## §6.1 Algorithm 6 — ML-DSA.KeyGen_internal(ξ) -/
+/-! ## §6.1 Algorithm 6 -ML-DSA.KeyGen_internal(ξ) -/
 def Internal.KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVec (skLen p) :=
   let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128       -- Alg. 6, step 1
   let (ρ, ρ', K) : Seed × ByteVec 64 × Seed :=
@@ -36,7 +36,7 @@ def Internal.KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVe
   let sk := skEncode p ρ K tr s₁ s₂ t₀                                          -- Alg. 6, step 10
   (pk, sk)                                                                      -- Alg. 6, step 11
 
-/-! ## §6.2 Algorithm 7 — ML-DSA.Sign_internal(sk, M′, rnd)
+/-! ## §6.2 Algorithm 7 -ML-DSA.Sign_internal(sk, M′, rnd)
 
 `(𝐳, 𝐡) = ⊥` is `none`. The loop ends only once `(𝐳, 𝐡) ≠ ⊥`. -/
 def Internal.Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M' : Vector Bit n)
@@ -75,7 +75,7 @@ def Internal.Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M' : Ve
     return σ                                                                    -- Alg. 7, step 34
   | none => return Vector.replicate _ 0                                         -- not reached
 
-/-! ## §6.3 Algorithm 8 — ML-DSA.Verify_internal(pk, M′, σ) -/
+/-! ## §6.3 Algorithm 8 -ML-DSA.Verify_internal(pk, M′, σ) -/
 def Internal.Verify (p : ParameterSet) (pk : ByteVec (pkLen p)) {n : ℕ} (M' : Vector Bit n)
     (σ : ByteVec (sigLen p)) : Bool := Id.run do
   let (ρ, t₁) := pkDecode p pk                                                  -- Alg. 8, step 1
@@ -93,11 +93,11 @@ def Internal.Verify (p : ParameterSet) (pk : ByteVec (pkLen p)) {n : ℕ} (M' : 
 
 /-! ## §5 ML-DSA (random bytes are explicit arguments) -/
 
-/-! ## §5.1 Algorithm 1 — ML-DSA.KeyGen() -/
+/-! ## §5.1 Algorithm 1 -ML-DSA.KeyGen() -/
 def KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVec (skLen p) :=
   Internal.KeyGen p ξ                                                           -- Alg. 1, step 5
 
-/-! ## §5.2 Algorithm 2 — ML-DSA.Sign(sk, M, ctx)
+/-! ## §5.2 Algorithm 2 -ML-DSA.Sign(sk, M, ctx)
 
 `rnd` is `{0}³²` for the deterministic variant. The result is `none` (`⊥`) if the context string
 is too long. -/
@@ -109,7 +109,7 @@ def Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M : Vector Bit n
     let σ := Internal.Sign p sk M' rnd                                          -- Alg. 2, step 11
     some σ                                                                      -- Alg. 2, step 12
 
-/-! ## §5.3 Algorithm 3 — ML-DSA.Verify(pk, M, σ, ctx)
+/-! ## §5.3 Algorithm 3 -ML-DSA.Verify(pk, M, σ, ctx)
 
 The result is `none` (`⊥`) if the context string is too long. -/
 def Verify (p : ParameterSet) (pk : ByteVec (pkLen p)) {n : ℕ} (M : Vector Bit n)
