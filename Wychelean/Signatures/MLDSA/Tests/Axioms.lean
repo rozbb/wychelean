@@ -1,0 +1,97 @@
+module
+
+public import Wychelean.Signatures.MLDSA.Properties
+
+/-! The public arithmetic bridges must depend only on standard Lean axioms. -/
+
+/-- info: 'Wychelean.Signatures.MLDSA.Tq.abstractRingEquiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.Tq.abstractRingEquiv
+
+/-- info: 'Wychelean.Signatures.MLDSA.nttEquiv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.nttEquiv
+
+/-- info: 'Wychelean.Signatures.MLDSA.toAbstract_ntt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.toAbstract_ntt
+
+/-- info: 'Wychelean.Signatures.MLDSA.nttInv_eq_abstract' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.nttInv_eq_abstract
+
+/-- info: 'Wychelean.Signatures.MLDSA.Tq.toAbstract_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.Tq.toAbstract_mul
+
+/-- info: 'Wychelean.Signatures.MLDSA.NTT_eq_forward' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.NTT_eq_forward
+
+/-- info: 'Wychelean.Signatures.MLDSA.NTTInv_eq_inverse' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.NTTInv_eq_inverse
+
+/-- info: 'Wychelean.Signatures.MLDSA.AddNTT_eq_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.AddNTT_eq_add
+
+/-- info: 'Wychelean.Signatures.MLDSA.MultiplyNTT_eq_multiply' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.MultiplyNTT_eq_multiply
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_eq_nttSpec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_eq_nttSpec
+
+/-- info: 'Wychelean.Signatures.MLDSA.nttInv_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.nttInv_mul
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_eq_iff
+
+/-- info: 'Wychelean.Signatures.MLDSA.nttInv_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.nttInv_eq_iff
+
+/-- info: 'Wychelean.Signatures.MLDSA.NTT.inverseStage_splitInv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.NTT.inverseStage_splitInv
+
+/-- info: 'Wychelean.Signatures.MLDSA.nttInv_ntt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.nttInv_ntt
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_nttInv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_nttInv
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_smul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_smul
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_add
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_sub' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_sub
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_neg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_neg
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_zero
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_one
+
+/-- info: 'Wychelean.Signatures.MLDSA.ntt_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ntt_mul

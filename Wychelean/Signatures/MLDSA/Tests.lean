@@ -1,6 +1,7 @@
 module
 
 public import Wychelean.Signatures.MLDSA.Tests.Arithmetic
+public import Wychelean.Signatures.MLDSA.Tests.Axioms
 public import Wychelean.Signatures.MLDSA.Tests.Guards
 public import Wychelean.Signatures.MLDSA.Tests.Standalone
 public import Wychelean.Signatures.MLDSA.Tests.Wycheproof
