@@ -28,18 +28,19 @@ abbrev zLen (p : ParameterSet) : ℕ := 32 * bitlen (γ₁ p - 1 + γ₁ p)
 
 namespace Bounds
 
-/-- `pk = ρ ‖ SimpleBitPack(𝐭₁[0], …) ‖ … ‖ SimpleBitPack(𝐭₁[k − 1], …)`. -/
+/-- A public key is `ρ` followed by the `k` packed polynomials of `𝐭₁` (Algorithm 22). -/
 theorem pkLayout (p : ParameterSet) :
     pkLen p = 32 + k p * t₁Len := by
   cases p <;> decide
 
-/-- `sk = ρ ‖ K ‖ tr ‖ BitPack(𝐬₁[i], η, η)… ‖ BitPack(𝐬₂[i], η, η)… ‖
-BitPack(𝐭₀[i], 2^{d−1} − 1, 2^{d−1})…`. -/
+/-- A private key is `ρ ‖ K ‖ tr` followed by the `ℓ` packed polynomials of `𝐬₁`, the `k` of `𝐬₂`
+and the `k` of `𝐭₀` (Algorithm 24). -/
 theorem skLayout (p : ParameterSet) :
     skLen p = 32 + 32 + 64 + ℓ p * sLen p + k p * sLen p + k p * t₀Len := by
   cases p <;> decide
 
-/-- `σ = c̃ ‖ BitPack(𝐳[0], γ₁ − 1, γ₁) ‖ … ‖ BitPack(𝐳[ℓ − 1], γ₁ − 1, γ₁) ‖ HintBitPack(𝐡)`. -/
+/-- A signature is `c̃` followed by the `ℓ` packed polynomials of `𝐳` and the packed hint `𝐡`
+(Algorithm 26). -/
 theorem sigLayout (p : ParameterSet) :
     sigLen p = «λ» p / 4 + ℓ p * zLen p + (ω p + k p) := by
   cases p <;> decide
