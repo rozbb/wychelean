@@ -147,3 +147,15 @@ public import Wychelean.Signatures.MLDSA.Properties
 /-- info: 'Wychelean.Signatures.MLDSA.BitUnpack_BitPack' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.BitUnpack_BitPack
+
+/-- info: 'Wychelean.Signatures.MLDSA.pkDecode_pkEncode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.pkDecode_pkEncode
+
+/-- info: 'Wychelean.Signatures.MLDSA.skDecode_skEncode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.skDecode_skEncode
+
+/-- info: 'Wychelean.Signatures.MLDSA.sigDecode_sigEncode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.sigDecode_sigEncode
