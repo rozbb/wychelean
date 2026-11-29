@@ -123,7 +123,8 @@ instance : Coe R Rq := ⟨map Int.cast⟩
 
 end Polynomial
 
-/-- An element `ŵ` of `T_q = Π_{j<256} ℤ_q`, a length-256 array of elements of `ℤ_q` (§2.4.1). -/
+/-- An element `ŵ` of `T_q = Π_{j<256} ℤ_q`, a length-256 array of elements of `ℤ_q`
+(§2.3, §2.4.1). -/
 structure Tq where
   coeffs : Vector Zq 256
 deriving DecidableEq
@@ -219,7 +220,7 @@ abbrev β (p : ParameterSet) : ℕ := τ p * η p
   | .ML_DSA_65 => 55
   | .ML_DSA_87 => 75
 
-/-! ### Sizes in bytes (§5, Table 2) -/
+/-! ### Sizes in bytes (§4, Table 2) -/
 
 /-- The seeds `ξ`, `ρ`, `K` and `rnd` are 32 bytes (§5, §6). -/
 abbrev seedLen : ℕ := 32

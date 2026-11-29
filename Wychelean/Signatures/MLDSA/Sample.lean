@@ -26,8 +26,8 @@ def H.bits {n : ℕ} (str : Vector Bit n) (ℓ : ℕ) : ByteVec ℓ :=
 
 /-! ### The incremental API of H = SHAKE256 and G = SHAKE128
 
-FIPS 204 gives three functions: `Init`, `Absorb` and `Squeeze`. `Finalize` is added here: it
-appends the SHAKE padding between the last `Absorb` and the first `Squeeze`. -/
+FIPS 204 §3.7 uses three functions of SP 800-185: `Init`, `Absorb` and `Squeeze`. `Finalize` is
+added here: it appends the SHAKE padding between the last `Absorb` and the first `Squeeze`. -/
 
 def H.Init := SHA3.SHAKE256.init
 
