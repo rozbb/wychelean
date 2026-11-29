@@ -159,3 +159,47 @@ public import Wychelean.Signatures.MLDSA.Properties
 /-- info: 'Wychelean.Signatures.MLDSA.sigDecode_sigEncode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.sigDecode_sigEncode
+
+/-- info: 'Wychelean.Signatures.MLDSA.MatrixVectorNTT_getElem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.MatrixVectorNTT_getElem
+
+/-- info: 'Wychelean.Signatures.MLDSA.nttInv_matrix_ntt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.nttInv_matrix_ntt
+
+/-- info: 'Wychelean.Signatures.MLDSA.nttInv_scalar_ntt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.nttInv_scalar_ntt
+
+/-- info: 'Wychelean.Signatures.MLDSA.wApprox_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.wApprox_eq
+
+/-- info: 'Wychelean.Signatures.MLDSA.useHint_makeHint_vector' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.useHint_makeHint_vector
+
+/-- info: 'Wychelean.Signatures.MLDSA.Internal.Sign_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.Internal.Sign_eq
+
+/-- info: 'Wychelean.Signatures.MLDSA.norm_modPM' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.norm_modPM
+
+/-- info: 'Wychelean.Signatures.MLDSA.cast_modPM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.cast_modPM
+
+/-- info: 'Wychelean.Signatures.MLDSA.power2Round_cast' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.power2Round_cast
+
+/-- info: 'Wychelean.Signatures.MLDSA.Internal.verify_sign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.Internal.verify_sign
+
+/-- info: 'Wychelean.Signatures.MLDSA.Internal.verify_sign_keyGen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.Internal.verify_sign_keyGen
