@@ -3,6 +3,7 @@ module
 public import RunTests.Basic
 public import Wychelean.BlockCiphers.Rijndael.Tests
 public import Wychelean.DH.X25519.Tests
+public import Wychelean.Hashes.BLAKE3.Tests
 public import Wychelean.Hashes.SHA256.Tests
 public import Wychelean.Hashes.SHA512.Tests
 public import Wychelean.Hashes.SHA3.Tests
@@ -30,6 +31,7 @@ open Wychelean
 def suites (full := false): List Suite :=
   [ Utils.Tests.suites,
     X25519.Tests.suites,
+    Hashes.BLAKE3.Tests.suites full,
     Hashes.SHA256.Tests.suites full,
     Hashes.SHA512.Tests.suites full,
     Hashes.SHA3.Tests.suites full,
