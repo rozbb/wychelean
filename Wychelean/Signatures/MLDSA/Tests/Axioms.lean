@@ -95,3 +95,43 @@ public import Wychelean.Signatures.MLDSA.Properties
 /-- info: 'Wychelean.Signatures.MLDSA.ntt_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.ntt_mul
+
+/-- info: 'Wychelean.Signatures.MLDSA.power2Round_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.power2Round_eq
+
+/-- info: 'Wychelean.Signatures.MLDSA.power2Round_fst' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.power2Round_fst
+
+/-- info: 'Wychelean.Signatures.MLDSA.power2Round_snd' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.power2Round_snd
+
+/-- info: 'Wychelean.Signatures.MLDSA.decompose_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.decompose_eq
+
+/-- info: 'Wychelean.Signatures.MLDSA.decompose_fst' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.decompose_fst
+
+/-- info: 'Wychelean.Signatures.MLDSA.decompose_snd' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.decompose_snd
+
+/-- info: 'Wychelean.Signatures.MLDSA.useHint_range' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.useHint_range
+
+/-- info: 'Wychelean.Signatures.MLDSA.useHint_makeHint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.useHint_makeHint
+
+/-- info: 'Wychelean.Signatures.MLDSA.highBits_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.highBits_add
+
+/-- info: 'Wychelean.Signatures.MLDSA.norm_neg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.norm_neg
