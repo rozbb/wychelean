@@ -53,7 +53,8 @@ theorem IntegerToBits_eq (x α : ℕ) :
 theorem toNat_ofNat_mod_two (n : ℕ) : (Bool.ofNat (n % 2)).toNat = n % 2 := by
   rcases Nat.mod_two_eq_zero_or_one n with h | h <;> simp [h, Bool.ofNat]
 
-/-- Algorithm 10 inverts Algorithm 9 on integers below `2^α`. -/
+/-- Algorithm 10 after Algorithm 9 reduces modulo `2^α`, so it inverts Algorithm 9 on integers
+below `2^α`. -/
 theorem BitsToInteger_IntegerToBits (x α : ℕ) :
     BitsToInteger (IntegerToBits x α) = x % 2 ^ α := by
   rw [IntegerToBits_eq]

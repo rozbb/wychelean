@@ -101,7 +101,8 @@ def skDecode (p : ParameterSet) (sk : ByteVec (skLen p)) :
 
 /-! ## Algorithm 26 - sigEncode(c̃, 𝐳, 𝐡)
 
-The coefficients of `𝐳` must be in `[−γ₁ + 1, γ₁]`. -/
+The coefficients of `𝐳` must be in `[−γ₁ + 1, γ₁]`, and the polynomials of `𝐡` must have
+collectively at most `ω` nonzero coefficients. -/
 def sigEncode (p : ParameterSet) («c̃» : ByteVec («λ» p / 4)) (z : Vector R (ℓ p))
     (h : Vector R₂ (k p)) : ByteVec (sigLen p) :=
   let σ := «c̃»                                                                  -- Alg. 26, step 1

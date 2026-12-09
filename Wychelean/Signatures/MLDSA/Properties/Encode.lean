@@ -23,7 +23,7 @@ theorem split_append {α : Type} {a b : ℕ} (x : Vector α a) (y : Vector α b)
   · change (Vector.ofFn fun j : Fin b => (x ++ y)[a + j.val])[i] = _
     simp
 
-/-- Every coefficient of every polynomial of `v` lies in `[−a, b]`. -/
+/-- Every coefficient of every polynomial of `v` lies in `[a, b]`. -/
 def InRange {n : ℕ} (v : Vector R n) (a b : ℤ) : Prop :=
   ∀ (j : ℕ) (hj : j < n) (i : ℕ) (hi : i < 256), a ≤ v[j][i] ∧ v[j][i] ≤ b
 

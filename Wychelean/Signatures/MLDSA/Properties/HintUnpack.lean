@@ -1,6 +1,7 @@
 module
 
 public import Wychelean.Signatures.MLDSA.Properties.Hint
+public import Wychelean.Signatures.MLDSA.Properties.Encode
 public import Wychelean.Signatures.MLDSA.Round
 public import Mathlib.Algebra.BigOperators.Fin
 import Std.Tactic.Do
@@ -322,5 +323,12 @@ theorem numberOfOnes_eq {k : ℕ} (h : Vector R₂ k) :
 theorem HintBitUnpack_HintBitPack (p : ParameterSet) (h : Vector R₂ (k p))
     (hω : PolyVector.numberOfOnes h ≤ ω p) : HintBitUnpack p (HintBitPack p h) = some h :=
   HintBitUnpack_HintBitPack_of_onesBefore p h (by rw [← numberOfOnes_eq]; exact hω)
+
+/-- Algorithm 27 inverts Algorithm 26 on the signatures that Algorithm 26 accepts as input. -/
+theorem sigDecode_sigEncode_some (p : ParameterSet) («c̃» : ByteVec («λ» p / 4))
+    (z : Vector R (ℓ p)) (h : Vector R₂ (k p))
+    (hz : InRange z (-((γ₁ p - 1 : ℕ) : ℤ)) (γ₁ p)) (hω : PolyVector.numberOfOnes h ≤ ω p) :
+    sigDecode p (sigEncode p «c̃» z h) = («c̃», z, some h) := by
+  rw [sigDecode_sigEncode p «c̃» z h hz, HintBitUnpack_HintBitPack p h hω]
 
 end Wychelean.Signatures.MLDSA
