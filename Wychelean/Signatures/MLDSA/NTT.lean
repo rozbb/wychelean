@@ -24,8 +24,7 @@ scoped macro_rules
 
 namespace NTT
 
-/-- The loop variable `len` of Algorithms 41 and 42 is positive, so `[0 : 256 : 2 * len]` is a
-well-formed range. -/
+/-- `len` of Algorithms 41 and 42 is positive, so `[0 : 256 : 2 * len]` is a range. -/
 theorem len_pos {len : ℕ}
     (h0 : len ∈ [128, 64, 32, 16, 8, 4, 2, 1] ∨ len ∈ [1, 2, 4, 8, 16, 32, 64, 128]) :
     0 < 2 * len := by
@@ -49,8 +48,8 @@ open NTT
 
 /-! ## Algorithm 41 - NTT(w)
 
-The loops `while len ≥ 1` and `while start < 256` are written as loops over the values that
-`len` and `start` take; `zetas[m]` is `ζ^BitRev₈(m) mod q` (Appendix B). -/
+`while len ≥ 1` and `while start < 256` are loops over the values of `len` and `start`;
+`zetas[m]` is `ζ^BitRev₈(m) mod q` (Appendix B). -/
 def Polynomial.NTT (w : Rq) : Tq := Id.run do
   let mut «ŵ» := w.coeffs                                                       -- Alg. 41, steps 1–3
   let mut m := 0                                                                -- Alg. 41, step 4

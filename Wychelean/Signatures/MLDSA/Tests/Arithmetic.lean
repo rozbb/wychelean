@@ -17,7 +17,6 @@ open Tq (NTTInv)
 open RunTests
 open scoped Wychelean.Utils.Linear
 
--- These definitional checks pin the notation of the pseudocode to the FIPS algorithms.
 example (a b : Tq) : a + b = AddNTT a b := rfl
 example (a b : Tq) : a ∘ b = MultiplyNTT a b := rfl
 example {l : ℕ} (c : Tq) (v : Vector Tq l) : c ∘ v = ScalarVectorNTT c v := rfl

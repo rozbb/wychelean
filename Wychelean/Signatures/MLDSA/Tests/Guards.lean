@@ -1,7 +1,6 @@
 module
 
 public import Wychelean.Signatures.MLDSA
--- `#guard` evaluates its checks at elaboration time.
 meta import Wychelean.Signatures.MLDSA
 
 /-!

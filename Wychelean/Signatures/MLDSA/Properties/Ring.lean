@@ -8,10 +8,8 @@ public import Mathlib.Algebra.Field.ZMod
 /-!
 # `R_q` as a ring
 
-The specification represents `w ∈ R_q` by its coefficient array and never multiplies in `R_q`
-(FIPS 204 §2.5, §7.5). For the proofs, `Rq` is identified with `ℤ_q[X]/(X^256 + 1)` of
-`Wychelean.Utils.PolyRing`, whose product is the negacyclic convolution, and `ζ` with a
-primitive 512-th root of unity.
+`Rq` identified with `ℤ_q[X]/(X^256 + 1)` of `Wychelean.Utils.PolyRing`, and `ζ` with a primitive
+512-th root of unity (FIPS 204 §2.5, §7.5).
 -/
 
 @[expose] public section
@@ -66,7 +64,7 @@ theorem toPolyMod_injective : Function.Injective toPolyMod :=
 @[simp] theorem getElem_neg (f : Rq) (i : ℕ) (hi : i < 256) :
     (-f)[i] = -f[i] := Vector.getElem_map ..
 
-/-- The product of `R_q`, used only to state the properties of the transform. -/
+/-- The product of `R_q`. -/
 instance : Mul Rq := ⟨fun f g => ofPolyMod (f.toPolyMod * g.toPolyMod)⟩
 instance : One Rq := ⟨ofPolyMod 1⟩
 instance : SMul Zq Rq := ⟨fun c f => ofPolyMod (c • f.toPolyMod)⟩

@@ -13,7 +13,6 @@ open Utils.PolyRing
 open _root_.Wychelean.Signatures.MLDSA.Polynomial (NTT)
 open Tq (NTTInv)
 
--- The FIPS loops are related to the folds by `Properties/Loops.lean`, never by unfolding.
 attribute [local irreducible] Polynomial.NTT Tq.NTTInv MultiplyNTT AddNTT
 
 /-- Algorithm 41 computes the ordered residues modulo `X - ζ^(2·BitRev₈(i) + 1)`. -/

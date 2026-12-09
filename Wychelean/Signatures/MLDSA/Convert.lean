@@ -6,8 +6,7 @@ public import Wychelean.Utils.Vector
 /-!
 FIPS 204 §7.1: conversion between data types.
 
-`BitsToBytes` (Algorithm 12) and `BytesToBits` (Algorithm 13) are `bitsToBytes` and `bytesToBits`
-of `Wychelean.Utils.Bytes`, restricted to bit strings whose length is a multiple of eight.
+Algorithms 12 and 13 are `bitsToBytes` and `bytesToBits` of `Wychelean.Utils.Bytes`.
 -/
 
 @[expose] public section
@@ -29,7 +28,7 @@ theorem srrange_upper {i n0 n1 : Nat} (hm : i ∈ [n0:n1]) : i < n1 := hm.2.1
 @[scoped grind →]
 theorem srrange_lower {i n0 n1 : Nat} (hm : i ∈ [n0:n1]) : n0 ≤ i := hm.1
 
-/-- Every parameter set has `τ ≤ 64`, so 64 sign bits suffice in `SampleInBall` (Algorithm 29). -/
+/-- `τ ≤ 64`: 64 sign bits suffice in Algorithm 29. -/
 theorem τ_le (p : ParameterSet) : τ p ≤ 64 := by cases p <;> decide
 
 end Bounds
@@ -70,12 +69,10 @@ def CoeffFromThreeBytes (b₀ b₁ b₂ : Byte) : Option Zq := Id.run do
   if z < q then return some (z : Zq)                                            -- Alg. 14, step 6
   else return none                                                              -- Alg. 14, step 7
 
-/-- An integer in `[−η, η]`, the range of the coefficients of the private key (§6.1). -/
+/-- An integer in `[−η, η]`. -/
 abbrev BoundedCoeff (p : ParameterSet) := {z : ℤ // -(η p : ℤ) ≤ z ∧ z ≤ η p}
 
-/-! ## Algorithm 15 - CoeffFromHalfByte(b)
-
-The result is an integer in `[−η, η]`. -/
+/-! ## Algorithm 15 - CoeffFromHalfByte(b) -/
 def CoeffFromHalfByte (p : ParameterSet) (b : ℕ) : Option (BoundedCoeff p) :=
   if h : η p = 2 ∧ b < 15 then some ⟨2 - (b % 5 : ℕ), by omega⟩                 -- Alg. 15, step 1
   else

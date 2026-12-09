@@ -19,15 +19,13 @@ open Bounds
 /-- H(str, ℓ) = SHAKE256(str, 8ℓ) for a byte string `str`. -/
 def H {n : ℕ} (str : ByteVec n) (ℓ : ℕ) : ByteVec ℓ := SHA3.shake256 str ℓ
 
-/-- H(str, ℓ) = SHAKE256(str, 8ℓ) for a bit string `str`. For a byte string `str`,
-`H str ℓ = H.bits (bytesToBits str) ℓ`. -/
+/-- H(str, ℓ) = SHAKE256(str, 8ℓ) for a bit string `str`. -/
 def H.bits {n : ℕ} (str : Vector Bit n) (ℓ : ℕ) : ByteVec ℓ :=
   (SHA3.shake256_bits (BitVec.ofBitsLE str) (8 * ℓ)).toBytesLE
 
 /-! ### The incremental API of H = SHAKE256 and G = SHAKE128
 
-FIPS 204 §3.7 uses three functions of SP 800-185: `Init`, `Absorb` and `Squeeze`. `Finalize` is
-added here: it appends the SHAKE padding between the last `Absorb` and the first `Squeeze`. -/
+`Finalize` appends the SHAKE padding before the first `Squeeze`. -/
 
 def H.Init := SHA3.SHAKE256.init
 
@@ -83,9 +81,7 @@ def RejNTTPoly (ρ : ByteVec 34) : Tq := Id.run do
       j := j + 1                                                                -- Alg. 30, step 8
   return ⟨«â»⟩                                                                  -- Alg. 30, step 11
 
-/-! ## Algorithm 31 - RejBoundedPoly(ρ)
-
-The coefficients are kept in `[−η, η]` by their type until the polynomial is returned. -/
+/-! ## Algorithm 31 - RejBoundedPoly(ρ) -/
 def RejBoundedPoly (p : ParameterSet) (ρ : ByteVec 66) : R := Id.run do
   let mut a : Vector (BoundedCoeff p) 256 := Vector.replicate 256 ⟨0, by omega⟩
   let mut j := 0                                                                -- Alg. 31, step 1

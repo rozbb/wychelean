@@ -4,9 +4,7 @@ public import Wychelean.Signatures.MLDSA.Scheme
 public import Mathlib.Logic.Function.Iterate
 import Init.Internal.Order.While
 
-/-! FIPS 204 §6.2: the rejection sampling loop of Algorithm 7 returns the first accepted
-attempt. A loop that never accepts has no specified value, so every statement here is about a
-signing run in which some attempt is accepted. -/
+/-! FIPS 204 §6.2: the rejection sampling loop of Algorithm 7 returns the first accepted attempt. -/
 
 @[expose] public section
 

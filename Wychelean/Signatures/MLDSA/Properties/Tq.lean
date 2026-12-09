@@ -6,9 +6,8 @@ public import Wychelean.Signatures.MLDSA.Properties.Ring
 /-!
 # `T_q` as a ring
 
-The array `ŵ ∈ T_q` read as its 256 residues modulo `X - ζ^(2·BitRev₈(i)+1)` (FIPS 204 §2.5,
-§7.5), and the ring structure of `T_q` transported from that product ring. Its product is
-`MultiplyNTT` (Algorithm 45) and its sum is `AddNTT` (Algorithm 44).
+`ŵ ∈ T_q` read as its 256 residues modulo `X - ζ^(2·BitRev₈(i)+1)` (FIPS 204 §2.5, §7.5), with
+the ring structure of that product ring.
 -/
 
 @[expose] public section
@@ -138,7 +137,7 @@ local macro "abstract_law" : tactic =>
                toAbstract_neg, toAbstract_zero, toAbstract_one]
              ring))
 
-/-- The ring laws transported along the coefficient interpretation; all operations stay concrete. -/
+/-- The ring laws transported along the coefficient interpretation. -/
 instance : CommRing Tq where
   add_assoc _ _ _ := by abstract_law
   zero_add _ := by abstract_law

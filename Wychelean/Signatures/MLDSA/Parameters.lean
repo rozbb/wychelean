@@ -27,8 +27,7 @@ def ζ : Zq := 1753
 /-- d = 13, the number of bits dropped from `t` (Table 1). -/
 abbrev d : ℕ := 13
 
-/-- `bitlen a`: the number of digits in the base-2 representation of the positive integer `a`,
-e.g. `bitlen 32 = 6` and `bitlen 31 = 5` (§2.3). -/
+/-- `bitlen a`: the number of binary digits of the positive integer `a` (§2.3). -/
 def bitlen (a : ℕ) : ℕ := Nat.log2 a + 1
 
 /-- `m mod± α`: the unique `m′` congruent to `m` modulo `α` with `−⌈α/2⌉ < m′ ≤ ⌊α/2⌋` (§2.3). -/
@@ -162,8 +161,7 @@ instance {n : ℕ} : Coe (Vector R n) (Vector Rq n) := ⟨Vector.map (↑)⟩
 
 /-! ## §4 Parameter Sets (Table 1) -/
 
-/-- ML-DSA parameter sets (§4, Table 1). ML-DSA-44, ML-DSA-65 and ML-DSA-87 are claimed to be in
-NIST security strength categories 2, 3 and 5 respectively. -/
+/-- ML-DSA parameter sets (§4, Table 1). -/
 inductive ParameterSet where
   | ML_DSA_44
   | ML_DSA_65

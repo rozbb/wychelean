@@ -7,7 +7,7 @@ public import Wychelean.Signatures.MLDSA.Properties.Tq
 namespace Wychelean.Signatures.MLDSA.NTT
 
 /-- Completed butterfly pairs have their final values; unvisited pairs and other entries retain
-those of the input. This lemma proves a loop property without adding an executable transform. -/
+those of the input. -/
 theorem foldl_pairs {n : ℕ} (lo hi : Fin n → Fin 256)
     (hlo : Function.Injective lo) (hhi : Function.Injective hi)
     (hcross : ∀ i j, lo i ≠ hi j) (op : Zq → Zq → Zq × Zq) (v : Vector Zq 256) :

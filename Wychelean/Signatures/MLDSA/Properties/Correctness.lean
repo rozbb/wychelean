@@ -7,10 +7,7 @@ public import Wychelean.Signatures.MLDSA.Properties.HintUnpack
 public import Wychelean.Signatures.MLDSA.Properties.Challenge
 public import Wychelean.Signatures.MLDSA.Properties.Sampler
 
-/-! FIPS 204 §5–§6: verification accepts the signatures that signing returns.
-
-The value `𝐰′_Approx` that verification computes from a signature is `𝐰 − c𝐬₂ + c𝐭₀` for the `𝐰`
-of the signing attempt that produced it, and the hint recovers the high bits of `𝐰` from it. -/
+/-! FIPS 204 §5–§6: verification accepts the signatures that signing returns. -/
 
 @[expose] public section
 
@@ -128,11 +125,8 @@ theorem power2Round_cast {n : ℕ} (t : Vector Rq n) :
 
 /-! ### Correctness -/
 
-/-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns, for every key built as in
-`KeyGen_internal` from a seed `ρ`, a seed `K` and secret vectors with coefficients in `[−η, η]`.
-
-The rejection loop of Algorithm 7 is unbounded, so the statement is about the signing runs in
-which some attempt is accepted. -/
+/-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns, for secret vectors with
+coefficients in `[−η, η]`. -/
 theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (ℓ p))
     (s₂ : Vector R (k p)) {n : ℕ} (M' : Vector Bit n) (rnd : Seed)
     (hs₁ : InRange s₁ (-(η p : ℤ)) (η p)) (hs₂ : InRange s₂ (-(η p : ℤ)) (η p)) :
@@ -201,8 +195,7 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
   rw [wApprox_eq _ _ y _ _ _ c hT, useHint_makeHint_vector p _ _ _ (β p) h1 hβ h3]
   simp [hzn, μ]
 
-/-- An attempt of Algorithm 7 is accepted when signing `M'` with randomness `rnd` under the key
-pair of Algorithm 6 for the seed `ξ`. -/
+/-- Some attempt of Algorithm 7 is accepted, under the key pair of Algorithm 6 for `ξ`. -/
 def Internal.Accepts (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n) (rnd : Seed) :
     Prop :=
   let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128
@@ -218,10 +211,7 @@ def Internal.Accepts (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n
   ∃ a, (step^[a] init).2.1 ≠ none
 
 /-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns under the key pair of
-`KeyGen_internal`.
-
-The rejection loop of Algorithm 7 is unbounded, so the statement is about the signing runs in
-which some attempt is accepted. -/
+`KeyGen_internal`. -/
 theorem Internal.verify_sign_keyGen (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n)
     (rnd : Seed) (ha : Internal.Accepts p ξ M' rnd) :
     Internal.Verify p (Internal.KeyGen p ξ).1 M' (Internal.Sign p (Internal.KeyGen p ξ).2 M' rnd) =

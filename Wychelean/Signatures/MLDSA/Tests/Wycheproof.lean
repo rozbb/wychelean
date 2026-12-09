@@ -9,11 +9,8 @@ public import RunTests.Parser.Wycheproof
 
 <https://github.com/C2SP/wycheproof/blob/3fa63dd0344abb611f1fb1d77e119938603ea230/doc/mldsa.md>
 
-Two kinds of signing case are not run:
-* those flagged `Internal` give the message representative `μ` and no message, so they need a
-  variant of ML-DSA.Sign_internal that starts from `μ`, which this specification does not have;
-* those flagged `InvalidPrivateKey` expect a private key whose `𝐬₁` or `𝐬₂` is out of range to be
-  rejected, which skDecode (FIPS 204, Algorithm 25) does not do.
+Signing cases flagged `Internal` (signing from `μ`) or `InvalidPrivateKey` (a range check that
+Algorithm 25 does not make) are not run.
 -/
 
 namespace Wychelean.Signatures.MLDSA.Tests
@@ -30,20 +27,17 @@ private def parameterSet : String → Except String ParameterSet
 
 /-- What the specification did with a case's inputs. -/
 private inductive Outcome where
-  /-- The input was rejected: a length that does not fit the parameter set, a context string that
-  is too long, or a signature that does not verify. -/
+  /-- The input was rejected. -/
   | rejected (reason : String)
-  /-- The input was accepted; the comparisons against the expected outputs, or a description of
-  a malformed fixture. -/
+  /-- The input was accepted; the comparisons against the expected outputs. -/
   | accepted (checks : Except String (List Test))
 
 /-- Reinterpret an input as a fixed-length vector, rejecting the case otherwise. -/
 private def input (n : Nat) (bytes : Array UInt8) : Except Outcome (Vector UInt8 n) :=
   (toFixed n bytes).mapError .rejected
 
-/-- Combine a case's expected result with the outcome: `invalid` must be rejected; `valid` must
-be accepted and match; `acceptable` may be rejected but must match if accepted. A malformed
-expected value is a fixture problem, never a pass. -/
+/-- `invalid` must be rejected; `valid` must be accepted and match; `acceptable` may be rejected
+but must match if accepted. -/
 private def judge (c : Case α) (run : Except Outcome Unit) : Test :=
   let outcome := match run with
     | .error o => o
@@ -64,8 +58,7 @@ private def accept (checks : Except String (List Test)) : Except Outcome Unit :=
 
 /-! ## Signing -/
 
-/-- A group's key pair: the private key that signs, the public key that verifies the result, and
-the comparison of a derived public key against the expected one. -/
+/-- A group's key pair and the check of a derived public key. -/
 private structure KeyPair (p : ParameterSet) where
   sk : ByteVec (skLen p)
   pk : Except String (ByteVec (pkLen p))
@@ -104,8 +97,7 @@ private def SignCase.ofJson (j : Lean.Json) : Except String SignCase := do
   return { msg := ← getHexBytes? j "msg", ctx := (← getHexBytes? j "ctx").getD #[],
            rnd := ← getHexBytes? j "rnd", sig := ← getHexBytes j "sig" }
 
-/-- Sign, compare with the expected signature, and verify the result. A case without `rnd` uses
-the deterministic variant. -/
+/-- Sign, compare with the expected signature, and verify the result. -/
 private def SignCase.run (p : ParameterSet) (key : KeyPair p) (c : SignCase) :
     Except Outcome Unit := do
   let some msg := c.msg | accept (.error "case gives no message")
@@ -146,8 +138,7 @@ private def VerifyCase.run (p : ParameterSet) (pk : ByteVec (pkLen p)) (c : Veri
 
 /-! ## Suites -/
 
-/-- The first `limit` cases of each combination of expected result and flags, and every case with
-a malformed hint: those exercise each check of Algorithm 21 and are rejected before any hashing. -/
+/-- The first `limit` cases per result and flags, plus every malformed hint. -/
 private def sample (limit : Option Nat) (cases : Array (Case α)) : Array (Case α) :=
   match limit with
   | none => cases
@@ -183,11 +174,7 @@ private def suite {κ : ParameterSet → Type} (file : String) (type : String)
       tests := tests ++ (cases.map fun c => judge c (key >>= (run p · c.data))).toList
     return tests
 
-/-- All nine files for the three parameter sets. A Keccak permutation costs milliseconds in this
-specification and each case runs hundreds of them, so by default each group contributes one case
-of each combination of expected result and flags, plus every malformed hint; `full` runs every
-supported case. Signing cases that supply only the message representative or that expect an
-invalid private key to be rejected are not supported. -/
+/-- All nine files. Default: a sample per group. `full`: every supported case. -/
 public def wycheproofSuites (full := false) : List Suite := Id.run do
   let limit := if full then none else some 1
   let skipSign (c : Case SignCase) :=

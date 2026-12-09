@@ -14,8 +14,7 @@ open scoped Wychelean.Notations
 
 /-! ## Layouts
 
-The lengths of Table 2, written as the sum of the lengths of the parts that Algorithms 22–27
-concatenate. -/
+The lengths of Table 2 as sums of the parts that Algorithms 22–27 concatenate. -/
 
 /-- Length of `SimpleBitPack(𝐭₁[i], 2^{bitlen (q−1) − d} − 1)`. -/
 abbrev t₁Len : ℕ := 32 * bitlen (2 ^ (bitlen (q - 1) - d) - 1)

@@ -38,7 +38,7 @@ def Internal.KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVe
 
 /-! ## §6.2 Algorithm 7 - ML-DSA.Sign_internal(sk, M′, rnd)
 
-`(𝐳, 𝐡) = ⊥` is `none`. The loop ends only once `(𝐳, 𝐡) ≠ ⊥`. -/
+`(𝐳, 𝐡) = ⊥` is `none`. -/
 def Internal.Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M' : Vector Bit n)
     (rnd : Seed) : ByteVec (sigLen p) := Id.run do
   let (ρ, K, tr, s₁, s₂, t₀) := skDecode p sk                                   -- Alg. 7, step 1
@@ -99,8 +99,7 @@ def KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVec (skLen 
 
 /-! ## §5.2 Algorithm 2 - ML-DSA.Sign(sk, M, ctx)
 
-`rnd` is `{0}³²` for the deterministic variant. The result is `none` (`⊥`) if the context string
-is too long. -/
+`rnd` is `{0}³²` for the deterministic variant; `⊥` is `none`. -/
 def Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M : Vector Bit n) {c : ℕ}
     (ctx : ByteVec c) (rnd : Seed) : Option (ByteVec (sigLen p)) :=
   if c > 255 then none                                                          -- Alg. 2, steps 1–2
@@ -111,7 +110,7 @@ def Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M : Vector Bit n
 
 /-! ## §5.3 Algorithm 3 - ML-DSA.Verify(pk, M, σ, ctx)
 
-The result is `none` (`⊥`) if the context string is too long. -/
+`⊥` is `none`. -/
 def Verify (p : ParameterSet) (pk : ByteVec (pkLen p)) {n : ℕ} (M : Vector Bit n)
     (σ : ByteVec (sigLen p)) {c : ℕ} (ctx : ByteVec c) : Option Bool :=
   if c > 255 then none                                                          -- Alg. 3, steps 1–2

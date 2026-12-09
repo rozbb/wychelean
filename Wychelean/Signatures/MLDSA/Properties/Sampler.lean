@@ -2,10 +2,7 @@ module
 
 public import Wychelean.Signatures.MLDSA.Properties.Challenge
 
-/-! FIPS 204 §7.3: the secret vectors of Algorithm 33 have coefficients in `[−η, η]`.
-
-Algorithm 31 keeps its coefficients in a type that carries the range, so the range holds for
-whatever its rejection loop returns and needs no assumption on that loop. -/
+/-! FIPS 204 §7.3: the secret vectors of Algorithm 33 have coefficients in `[−η, η]`. -/
 
 @[expose] public section
 

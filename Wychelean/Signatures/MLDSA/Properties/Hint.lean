@@ -81,9 +81,7 @@ theorem byte_toNat (n : ℕ) (hn : n ≤ 255) : (n : Byte).toNat = n := by
   rw [UInt8.toNat_ofNat']
   omega
 
-/-- The state of Algorithm 20 before coefficient `j` of `𝐡[i]`: every 1 seen so far is recorded
-at its position, the rest of the index area is zero, and the counts of the finished polynomials
-are written. -/
+/-- The state of Algorithm 20 before coefficient `j` of `𝐡[i]`. -/
 structure PackInv (p : ParameterSet) (h : Vector R₂ (k p)) (i j : ℕ)
     (y : ByteVec (ω p + k p)) (Index : ℕ) : Prop where
   index : Index = onesBefore h i + onesBelow h i j

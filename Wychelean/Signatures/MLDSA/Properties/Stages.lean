@@ -2,8 +2,7 @@ module
 
 public import Wychelean.Signatures.MLDSA.NTT
 
-/-! Algorithms 41, 42, 44 and 45 restated as folds over stages and blocks, the form used in the
-proofs; `Properties/Loops.lean` proves them equal to the FIPS loops. -/
+/-! Algorithms 41, 42, 44 and 45 as folds over stages and blocks. -/
 
 @[expose] public section
 

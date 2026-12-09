@@ -56,8 +56,7 @@ theorem no_more (i : ℕ) {J j : ℕ} (he : onesBelow h i J = onesBelow h i 256)
 
 end Count
 
-/-- The state of Algorithm 21 while reading the positions of `𝐡[i]`: the hint is rebuilt up to
-coefficient `J` of polynomial `i`. -/
+/-- The state of Algorithm 21 while reading the positions of `𝐡[i]`. -/
 structure UnpackInv (p : ParameterSet) (h : Vector R₂ (k p)) (y : ByteVec (ω p + k p)) (i : ℕ)
     (H : Mat Bit (k p) 256) (Index J : ℕ) : Prop where
   index : Index = onesBefore h i + onesBelow h i J

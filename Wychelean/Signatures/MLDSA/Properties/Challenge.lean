@@ -7,11 +7,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-! FIPS 204 §6.2, §7.3: `‖c𝐬‖∞ ≤ τ ⋅ η = β` for a challenge `c` of Algorithm 29 and `𝐬` with
-coefficients in `[−η, η]`.
-
-Algorithm 29 writes one `±1` per iteration, so the absolute values of the coefficients of `c` sum
-to at most `τ`. This holds for whatever index the rejection loop of step 8 returns, so it needs no
-assumption on that loop. -/
+coefficients in `[−η, η]`. -/
 
 @[expose] public section
 

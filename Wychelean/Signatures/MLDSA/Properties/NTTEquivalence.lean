@@ -182,7 +182,7 @@ theorem toAbstract_ntt (f : Rq) :
   rw [hr] at he
   exact he
 
-/-- Coefficients of the partial recursive transform, used only in the correctness proof. -/
+/-- Coefficients of the partial recursive transform. -/
 def partialCoeffs (s : ℕ) (hs : s ≤ 8) (f : Rq) : Vector Zq 256 :=
   (Utils.PolyRing.NTT.ntt s (root s hs) f.toPolyMod (depth_dvd s hs)).flatten.cast
     (Utils.PolyRing.NTT.blockSize_mul (depth_dvd s hs)).symm
@@ -389,7 +389,7 @@ open Utils.PolyRing
 open _root_.Wychelean.Signatures.MLDSA.Polynomial (NTT)
 open Tq (NTTInv)
 
-/-- The recursive transform retained as the algebraic comparison operation. -/
+/-- The recursive transform. -/
 abbrev abstractNTT (f : Rq) : AbstractTq :=
   Utils.PolyRing.NTT.ntt 8 ζRoot f.toPolyMod (by decide)
 
