@@ -204,6 +204,14 @@ public import Wychelean.Signatures.MLDSA.Properties
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.Internal.verify_sign_keyGen
 
+/-- info: 'Wychelean.Signatures.MLDSA.verify_sign' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.verify_sign
+
+/-- info: 'Wychelean.Signatures.MLDSA.ExpandS_range' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ExpandS_range
+
 /-- info: 'Wychelean.Signatures.MLDSA.HintBitPack_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.HintBitPack_inv

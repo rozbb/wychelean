@@ -88,7 +88,7 @@ theorem cast_modPM {n : ℕ} (z : Vector Rq n) : ((z mod± q : Vector R n) : Vec
   rw [cast_getElem _ _ hi _ hj, modPM_getElem _ _ _ hi _ hj, cast_modPM_coeff]
 
 /-- Coefficients of `𝐳 mod± q` are within the norm of `𝐳`, as `sigEncode` requires. -/
-theorem inRange_modPM (p : ParameterSet) {n : ℕ} (z : Vector Rq n) (hz : ‖z‖∞ < γ₁ p - β p) :
+theorem inRange_modPM (p : ParameterSet) {n : ℕ} (z : Vector Rq n) (hz : ‖z‖∞ < γ₁ p) :
     InRange (z mod± q : Vector R n) (-((γ₁ p - 1 : ℕ) : ℤ)) (γ₁ p) := by
   intro i hi j hj
   have h := norm_coeff_le z i hi j hj

@@ -5,9 +5,12 @@ public import Wychelean.Signatures.MLDSA.Properties.Norm
 public import Wychelean.Signatures.MLDSA.Properties.Sign
 public import Wychelean.Signatures.MLDSA.Properties.HintUnpack
 public import Wychelean.Signatures.MLDSA.Properties.Challenge
+public import Wychelean.Signatures.MLDSA.Properties.Sampler
 
-/-! FIPS 204 §6: the value `𝐰′_Approx` that verification computes from a signature is
-`𝐰 − c𝐬₂ + c𝐭₀` for the `𝐰` of the signing attempt that produced it. -/
+/-! FIPS 204 §5–§6: verification accepts the signatures that signing returns.
+
+The value `𝐰′_Approx` that verification computes from a signature is `𝐰 − c𝐬₂ + c𝐭₀` for the `𝐰`
+of the signing attempt that produced it, and the hint recovers the high bits of `𝐰` from it. -/
 
 @[expose] public section
 
@@ -125,13 +128,13 @@ theorem power2Round_cast {n : ℕ} (t : Vector Rq n) :
 
 /-! ### Correctness -/
 
-/-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns under the key pair of
-`KeyGen_internal`, for a signing run whose attempt `a` is the first accepted one.
+/-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns, for every key built as in
+`KeyGen_internal` from a seed `ρ`, a seed `K` and secret vectors with coefficients in `[−η, η]`.
 
-The remaining hypothesis is the property of the sampler of Algorithm 33 that the proof uses: the
-secret has coefficients in `[−η, η]`. -/
+The rejection loop of Algorithm 7 is unbounded, so the statement is about the signing runs in
+which some attempt is accepted. -/
 theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (ℓ p))
-    (s₂ : Vector R (k p)) {n : ℕ} (M' : Vector Bit n) (rnd : Seed) (a : ℕ)
+    (s₂ : Vector R (k p)) {n : ℕ} (M' : Vector Bit n) (rnd : Seed)
     (hs₁ : InRange s₁ (-(η p : ℤ)) (η p)) (hs₂ : InRange s₂ (-(η p : ℤ)) (η p)) :
     let t := NTTInv (ExpandA p ρ ∘ NTT (s₁ : Vector Rq (ℓ p))) + (s₂ : Vector Rq (k p))
     let t₁ := (PolyVector.Power2Round t).1
@@ -142,9 +145,14 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
     let step := Sign.step p (ExpandA p ρ) (NTT (s₁ : Vector Rq (ℓ p)))
       (NTT (s₂ : Vector Rq (k p))) (NTT (t₀ : Vector Rq (k p))) μ (H (K ‖ rnd ‖ μ) 64)
     let init : Sign.State p := (0, none, Vector.replicate _ 0)
-    (∀ m < a, (step^[m] init).2.1 = none) → ∀ z h, (step^[a] init).2.1 = some (z, h) →
+    (∃ a, (step^[a] init).2.1 ≠ none) →
     Internal.Verify p pk M' (Internal.Sign p sk M' rnd) = true := by
-  intro t t₁ t₀ pk sk μ step init hlt z h ha
+  intro t t₁ t₀ pk sk μ step init hex
+  classical
+  have hlt : ∀ m < Nat.find hex, (step^[m] init).2.1 = none :=
+    fun m hm => not_not.mp (Nat.find_min hex hm)
+  obtain ⟨⟨z, h⟩, ha⟩ := Option.ne_none_iff_exists'.mp (Nat.find_spec hex)
+  generalize Nat.find hex = a at hlt ha
   have hβ (i : ℕ) (hi : i < k p) (j : ℕ) (hj : j < 256) :
       ‖(NTTInv (NTT (SampleInBall p (step^[a] init).2.2 : Rq) ∘
         NTT (s₂ : Vector Rq (k p))))[i][j]‖∞ ≤ β p :=
@@ -168,7 +176,7 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
   subst hz hh
   unfold Internal.Verify
   rw [pkDecode_pkEncode p ρ t₁ (power2Round_fst_inRange t),
-    sigDecode_sigEncode p _ _ _ (inRange_modPM p _ hzn), hhint]
+    sigDecode_sigEncode p _ _ _ (inRange_modPM p _ (lt_of_lt_of_le hzn (Nat.sub_le _ _))), hhint]
   dsimp only
   rw [cast_modPM, norm_modPM, hcdef]
   have hT : ((t₁ * (2 ^ d : ℤ) : Vector R (k p)) : Vector Rq (k p)) + (t₀ : Vector Rq (k p)) =
@@ -193,24 +201,51 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
   rw [wApprox_eq _ _ y _ _ _ c hT, useHint_makeHint_vector p _ _ _ (β p) h1 hβ h3]
   simp [hzn, μ]
 
-/-- `Internal.verify_sign` for the key pair of Algorithm 6. -/
+/-- An attempt of Algorithm 7 is accepted when signing `M'` with randomness `rnd` under the key
+pair of Algorithm 6 for the seed `ξ`. -/
+def Internal.Accepts (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n) (rnd : Seed) :
+    Prop :=
+  let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128
+  let ρ : Seed := slice seed 0 32
+  let K : Seed := slice seed 96 32
+  let s := ExpandS p (slice seed 32 64)
+  let t := NTTInv (ExpandA p ρ ∘ NTT (s.1 : Vector Rq (ℓ p))) + (s.2 : Vector Rq (k p))
+  let t₀ := (PolyVector.Power2Round t).2
+  let μ := H.bits (bytesToBits (H (Internal.KeyGen p ξ).1 64) ‖ M') 64
+  let step := Sign.step p (ExpandA p ρ) (NTT (s.1 : Vector Rq (ℓ p)))
+    (NTT (s.2 : Vector Rq (k p))) (NTT (t₀ : Vector Rq (k p))) μ (H (K ‖ rnd ‖ μ) 64)
+  let init : Sign.State p := (0, none, Vector.replicate _ 0)
+  ∃ a, (step^[a] init).2.1 ≠ none
+
+/-- The loop of Algorithm 31 exits on each of the `ℓ + k` seeds that Algorithm 33 derives in
+Algorithm 6 for the seed `ξ`. -/
+def Internal.SamplesSecret (p : ParameterSet) (ξ : Seed) : Prop :=
+  let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128
+  ∀ r < ℓ p + k p, RejBoundedPoly.Terminates p ((slice seed 32 64 : ByteVec 64) ‖ IntegerToBytes r 2)
+
+/-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns under the key pair of
+`KeyGen_internal`.
+
+The two hypotheses say that the rejection loops exit: the sampler of the secret (Algorithm 31)
+on the seeds of key generation, and the signing loop (Algorithm 7). -/
 theorem Internal.verify_sign_keyGen (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n)
-    (rnd : Seed) (a : ℕ) :
-    let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128
-    let ρ : Seed := slice seed 0 32
-    let K : Seed := slice seed 96 32
-    let s := ExpandS p (slice seed 32 64)
-    let keys := Internal.KeyGen p ξ
-    let t := NTTInv (ExpandA p ρ ∘ NTT (s.1 : Vector Rq (ℓ p))) + (s.2 : Vector Rq (k p))
-    let t₀ := (PolyVector.Power2Round t).2
-    let μ := H.bits (bytesToBits (H keys.1 64) ‖ M') 64
-    let step := Sign.step p (ExpandA p ρ) (NTT (s.1 : Vector Rq (ℓ p)))
-      (NTT (s.2 : Vector Rq (k p))) (NTT (t₀ : Vector Rq (k p))) μ (H (K ‖ rnd ‖ μ) 64)
-    let init : Sign.State p := (0, none, Vector.replicate _ 0)
-    InRange s.1 (-(η p : ℤ)) (η p) → InRange s.2 (-(η p : ℤ)) (η p) →
-    (∀ m < a, (step^[m] init).2.1 = none) → ∀ z h, (step^[a] init).2.1 = some (z, h) →
-    Internal.Verify p keys.1 M' (Internal.Sign p keys.2 M' rnd) = true := by
-  intro seed ρ K s keys t t₀ μ step init hs₁ hs₂
-  exact Internal.verify_sign p ρ K s.1 s.2 M' rnd a hs₁ hs₂
+    (rnd : Seed) (hs : Internal.SamplesSecret p ξ) (ha : Internal.Accepts p ξ M' rnd) :
+    Internal.Verify p (Internal.KeyGen p ξ).1 M' (Internal.Sign p (Internal.KeyGen p ξ).2 M' rnd) =
+      true := by
+  obtain ⟨hs₁, hs₂⟩ := ExpandS_range p _ hs
+  exact Internal.verify_sign p _ _ _ _ M' rnd hs₁ hs₂ ha
+
+/-- FIPS 204 §5: `ML-DSA.Verify` accepts what `ML-DSA.Sign` returns under the key pair of
+`ML-DSA.KeyGen`, for a context string of at most 255 bytes. -/
+theorem verify_sign (p : ParameterSet) (ξ : Seed) {n : ℕ} (M : Vector Bit n) {c : ℕ}
+    (ctx : ByteVec c) (hc : c ≤ 255) (rnd : Seed) (hs : Internal.SamplesSecret p ξ)
+    (ha : Internal.Accepts p ξ
+      (bytesToBits (IntegerToBytes 0 1 ‖ IntegerToBytes c 1 ‖ ctx) ‖ M) rnd) :
+    (Sign p (KeyGen p ξ).2 M ctx rnd).bind (fun σ => Verify p (KeyGen p ξ).1 M σ ctx) =
+      some true := by
+  have h := Internal.verify_sign_keyGen p ξ _ rnd hs ha
+  have hc' : ¬ c > 255 := Nat.not_lt.mpr hc
+  simp only [Sign, Verify, hc', ite_false, Option.bind_some]
+  exact congrArg some h
 
 end Wychelean.Signatures.MLDSA
