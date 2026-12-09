@@ -146,7 +146,8 @@ private def VerifyCase.run (p : ParameterSet) (pk : ByteVec (pkLen p)) (c : Veri
 
 /-! ## Suites -/
 
-/-- The first `limit` cases of each combination of expected result and flags. -/
+/-- The first `limit` cases of each combination of expected result and flags, and every case with
+a malformed hint: those exercise each check of Algorithm 21 and are rejected before any hashing. -/
 private def sample (limit : Option Nat) (cases : Array (Case α)) : Array (Case α) :=
   match limit with
   | none => cases
@@ -156,7 +157,7 @@ private def sample (limit : Option Nat) (cases : Array (Case α)) : Array (Case 
     for c in cases do
       let kind := s!"{c.result} {c.flags}"
       let count := (seen.lookup kind).getD 0
-      if count < n then
+      if count < n || c.flags.contains "InvalidHintsEncoding" then
         kept := kept.push c
         seen := (kind, count + 1) :: seen.filter (·.1 != kind)
     return kept
@@ -184,7 +185,9 @@ private def suite {κ : ParameterSet → Type} (file : String) (type : String)
 
 /-- All nine files for the three parameter sets. A Keccak permutation costs milliseconds in this
 specification and each case runs hundreds of them, so by default each group contributes one case
-of each combination of expected result and flags; `full` runs every case. -/
+of each combination of expected result and flags, plus every malformed hint; `full` runs every
+supported case. Signing cases that supply only the message representative or that expect an
+invalid private key to be rejected are not supported. -/
 public def wycheproofSuites (full := false) : List Suite := Id.run do
   let limit := if full then none else some 1
   let skipSign (c : Case SignCase) :=
