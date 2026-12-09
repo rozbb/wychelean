@@ -70,11 +70,16 @@ def CoeffFromThreeBytes (b₀ b₁ b₂ : Byte) : Option Zq := Id.run do
   if z < q then return some (z : Zq)                                            -- Alg. 14, step 6
   else return none                                                              -- Alg. 14, step 7
 
-/-! ## Algorithm 15 - CoeffFromHalfByte(b) -/
-def CoeffFromHalfByte (p : ParameterSet) (b : ℕ) : Option ℤ :=
-  if η p = 2 ∧ b < 15 then some (2 - (b % 5 : ℕ))                               -- Alg. 15, step 1
+/-- An integer in `[−η, η]`, the range of the coefficients of the private key (§6.1). -/
+abbrev BoundedCoeff (p : ParameterSet) := {z : ℤ // -(η p : ℤ) ≤ z ∧ z ≤ η p}
+
+/-! ## Algorithm 15 - CoeffFromHalfByte(b)
+
+The result is an integer in `[−η, η]`. -/
+def CoeffFromHalfByte (p : ParameterSet) (b : ℕ) : Option (BoundedCoeff p) :=
+  if h : η p = 2 ∧ b < 15 then some ⟨2 - (b % 5 : ℕ), by omega⟩                 -- Alg. 15, step 1
   else
-    if η p = 4 ∧ b < 9 then some (4 - b)                                        -- Alg. 15, step 3
+    if h : η p = 4 ∧ b < 9 then some ⟨4 - b, by omega⟩                          -- Alg. 15, step 3
     else none                                                                   -- Alg. 15, step 4
 
 /-! ## Algorithm 16 - SimpleBitPack(w, b)

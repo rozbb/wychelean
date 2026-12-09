@@ -71,9 +71,9 @@ open scoped Wychelean.Notations
 #guard CoeffFromThreeBytes 0x01 0xE0 0x7F = none
 
 -- Algorithm 15
-#guard ((List.range 16).map (CoeffFromHalfByte .ML_DSA_44)) =
+#guard ((List.range 16).map fun b => (CoeffFromHalfByte .ML_DSA_44 b).map (·.val)) =
   [2, 1, 0, -1, -2, 2, 1, 0, -1, -2, 2, 1, 0, -1, -2].map some ++ [none]
-#guard ((List.range 16).map (CoeffFromHalfByte .ML_DSA_65)) =
+#guard ((List.range 16).map fun b => (CoeffFromHalfByte .ML_DSA_65 b).map (·.val)) =
   [4, 3, 2, 1, 0, -1, -2, -3, -4].map some ++ List.replicate 7 none
 
 end Wychelean.Signatures.MLDSA.Tests

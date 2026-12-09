@@ -217,33 +217,28 @@ def Internal.Accepts (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n
   let init : Sign.State p := (0, none, Vector.replicate _ 0)
   ∃ a, (step^[a] init).2.1 ≠ none
 
-/-- The loop of Algorithm 31 exits on each of the `ℓ + k` seeds that Algorithm 33 derives in
-Algorithm 6 for the seed `ξ`. -/
-def Internal.SamplesSecret (p : ParameterSet) (ξ : Seed) : Prop :=
-  let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128
-  ∀ r < ℓ p + k p, RejBoundedPoly.Terminates p ((slice seed 32 64 : ByteVec 64) ‖ IntegerToBytes r 2)
-
 /-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns under the key pair of
 `KeyGen_internal`.
 
-The two hypotheses say that the rejection loops exit: the sampler of the secret (Algorithm 31)
-on the seeds of key generation, and the signing loop (Algorithm 7). -/
+The rejection loop of Algorithm 7 is unbounded, so the statement is about the signing runs in
+which some attempt is accepted. -/
 theorem Internal.verify_sign_keyGen (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n)
-    (rnd : Seed) (hs : Internal.SamplesSecret p ξ) (ha : Internal.Accepts p ξ M' rnd) :
+    (rnd : Seed) (ha : Internal.Accepts p ξ M' rnd) :
     Internal.Verify p (Internal.KeyGen p ξ).1 M' (Internal.Sign p (Internal.KeyGen p ξ).2 M' rnd) =
       true := by
-  obtain ⟨hs₁, hs₂⟩ := ExpandS_range p _ hs
+  obtain ⟨hs₁, hs₂⟩ := ExpandS_range p
+    (slice (H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128) 32 64)
   exact Internal.verify_sign p _ _ _ _ M' rnd hs₁ hs₂ ha
 
 /-- FIPS 204 §5: `ML-DSA.Verify` accepts what `ML-DSA.Sign` returns under the key pair of
 `ML-DSA.KeyGen`, for a context string of at most 255 bytes. -/
 theorem verify_sign (p : ParameterSet) (ξ : Seed) {n : ℕ} (M : Vector Bit n) {c : ℕ}
-    (ctx : ByteVec c) (hc : c ≤ 255) (rnd : Seed) (hs : Internal.SamplesSecret p ξ)
+    (ctx : ByteVec c) (hc : c ≤ 255) (rnd : Seed)
     (ha : Internal.Accepts p ξ
       (bytesToBits (IntegerToBytes 0 1 ‖ IntegerToBytes c 1 ‖ ctx) ‖ M) rnd) :
     (Sign p (KeyGen p ξ).2 M ctx rnd).bind (fun σ => Verify p (KeyGen p ξ).1 M σ ctx) =
       some true := by
-  have h := Internal.verify_sign_keyGen p ξ _ rnd hs ha
+  have h := Internal.verify_sign_keyGen p ξ _ rnd ha
   have hc' : ¬ c > 255 := Nat.not_lt.mpr hc
   simp only [Sign, Verify, hc', ite_false, Option.bind_some]
   exact congrArg some h

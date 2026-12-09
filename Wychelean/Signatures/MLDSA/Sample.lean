@@ -83,9 +83,11 @@ def RejNTTPoly (ρ : ByteVec 34) : Tq := Id.run do
       j := j + 1                                                                -- Alg. 30, step 8
   return ⟨«â»⟩                                                                  -- Alg. 30, step 11
 
-/-! ## Algorithm 31 - RejBoundedPoly(ρ) -/
+/-! ## Algorithm 31 - RejBoundedPoly(ρ)
+
+The coefficients are kept in `[−η, η]` by their type until the polynomial is returned. -/
 def RejBoundedPoly (p : ParameterSet) (ρ : ByteVec 66) : R := Id.run do
-  let mut a : Vector ℤ 256 := Vector.replicate 256 0
+  let mut a : Vector (BoundedCoeff p) 256 := Vector.replicate 256 ⟨0, by omega⟩
   let mut j := 0                                                                -- Alg. 31, step 1
   let ctx := H.Init                                                             -- Alg. 31, step 2
   let ctx := H.Absorb ctx ρ                                                     -- Alg. 31, step 3
@@ -101,7 +103,7 @@ def RejBoundedPoly (p : ParameterSet) (ρ : ByteVec 66) : R := Id.run do
     if let some z₁ := z₁ then if hj : j < 256 then                              -- Alg. 31, step 12
       a := a.set j z₁                                                           -- Alg. 31, step 13
       j := j + 1                                                                -- Alg. 31, step 14
-  return ⟨a⟩                                                                    -- Alg. 31, step 17
+  return ⟨a.map (·.val)⟩                                                        -- Alg. 31, step 17
 
 /-! ## Algorithm 32 - ExpandA(ρ) -/
 def ExpandA (p : ParameterSet) (ρ : Seed) : Mat Tq (k p) (ℓ p) := Id.run do
