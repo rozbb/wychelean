@@ -12,6 +12,7 @@ public import Wychelean.Signatures.MLDSA.Properties.Norm
 public import Wychelean.Signatures.MLDSA.Properties.Sign
 public import Wychelean.Signatures.MLDSA.Properties.Hint
 public import Wychelean.Signatures.MLDSA.Properties.HintUnpack
+public import Wychelean.Signatures.MLDSA.Properties.Challenge
 public import Wychelean.Signatures.MLDSA.Properties.Correctness
 
 @[expose] public section

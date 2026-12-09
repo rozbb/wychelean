@@ -211,3 +211,11 @@ public import Wychelean.Signatures.MLDSA.Properties
 /-- info: 'Wychelean.Signatures.MLDSA.HintBitUnpack_HintBitPack' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.HintBitUnpack_HintBitPack
+
+/-- info: 'Wychelean.Signatures.MLDSA.ell1_SampleInBall' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.ell1_SampleInBall
+
+/-- info: 'Wychelean.Signatures.MLDSA.norm_challenge_mul_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.norm_challenge_mul_le

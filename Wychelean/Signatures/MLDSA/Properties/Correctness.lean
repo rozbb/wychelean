@@ -4,6 +4,7 @@ public import Wychelean.Signatures.MLDSA.Properties.Linear
 public import Wychelean.Signatures.MLDSA.Properties.Norm
 public import Wychelean.Signatures.MLDSA.Properties.Sign
 public import Wychelean.Signatures.MLDSA.Properties.HintUnpack
+public import Wychelean.Signatures.MLDSA.Properties.Challenge
 
 /-! FIPS 204 §6: the value `𝐰′_Approx` that verification computes from a signature is
 `𝐰 − c𝐬₂ + c𝐭₀` for the `𝐰` of the signing attempt that produced it. -/
@@ -127,9 +128,8 @@ theorem power2Round_cast {n : ℕ} (t : Vector Rq n) :
 /-- FIPS 204 §6: `Verify_internal` accepts what `Sign_internal` returns under the key pair of
 `KeyGen_internal`, for a signing run whose attempt `a` is the first accepted one.
 
-The remaining hypotheses are the properties of the samplers that the proof uses: the secret has
-coefficients in `[−η, η]` (Algorithm 33), and `‖c𝐬₂‖∞ ≤ β` for the challenge of the accepted
-attempt (Algorithm 29). -/
+The remaining hypothesis is the property of the sampler of Algorithm 33 that the proof uses: the
+secret has coefficients in `[−η, η]`. -/
 theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (ℓ p))
     (s₂ : Vector R (k p)) {n : ℕ} (M' : Vector Bit n) (rnd : Seed) (a : ℕ)
     (hs₁ : InRange s₁ (-(η p : ℤ)) (η p)) (hs₂ : InRange s₂ (-(η p : ℤ)) (η p)) :
@@ -143,11 +143,12 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
       (NTT (s₂ : Vector Rq (k p))) (NTT (t₀ : Vector Rq (k p))) μ (H (K ‖ rnd ‖ μ) 64)
     let init : Sign.State p := (0, none, Vector.replicate _ 0)
     (∀ m < a, (step^[m] init).2.1 = none) → ∀ z h, (step^[a] init).2.1 = some (z, h) →
-    (∀ (i : ℕ) (hi : i < k p) (j : ℕ) (hj : j < 256),
-      ‖(NTTInv (NTT (SampleInBall p (step^[a] init).2.2 : Rq) ∘
-        NTT (s₂ : Vector Rq (k p))))[i][j]‖∞ ≤ β p) →
     Internal.Verify p pk M' (Internal.Sign p sk M' rnd) = true := by
-  intro t t₁ t₀ pk sk μ step init hlt z h ha hβ
+  intro t t₁ t₀ pk sk μ step init hlt z h ha
+  have hβ (i : ℕ) (hi : i < k p) (j : ℕ) (hj : j < 256) :
+      ‖(NTTInv (NTT (SampleInBall p (step^[a] init).2.2 : Rq) ∘
+        NTT (s₂ : Vector Rq (k p))))[i][j]‖∞ ≤ β p :=
+    norm_challenge_mul_le p _ s₂ hs₂ i hi j hj
   have hsk : skDecode p sk = (ρ, K, H pk 64, s₁, s₂, t₀) :=
     skDecode_skEncode p ρ K _ s₁ s₂ t₀ hs₁ hs₂ (power2Round_snd_inRange t)
   rw [Internal.Sign_eq p sk M' rnd a ρ K (H pk 64) s₁ s₂ t₀ hsk hlt z h ha]
@@ -208,9 +209,6 @@ theorem Internal.verify_sign_keyGen (p : ParameterSet) (ξ : Seed) {n : ℕ} (M'
     let init : Sign.State p := (0, none, Vector.replicate _ 0)
     InRange s.1 (-(η p : ℤ)) (η p) → InRange s.2 (-(η p : ℤ)) (η p) →
     (∀ m < a, (step^[m] init).2.1 = none) → ∀ z h, (step^[a] init).2.1 = some (z, h) →
-    (∀ (i : ℕ) (hi : i < k p) (j : ℕ) (hj : j < 256),
-      ‖(NTTInv (NTT (SampleInBall p (step^[a] init).2.2 : Rq) ∘
-        NTT (s.2 : Vector Rq (k p))))[i][j]‖∞ ≤ β p) →
     Internal.Verify p keys.1 M' (Internal.Sign p keys.2 M' rnd) = true := by
   intro seed ρ K s keys t t₀ μ step init hs₁ hs₂
   exact Internal.verify_sign p ρ K s.1 s.2 M' rnd a hs₁ hs₂
