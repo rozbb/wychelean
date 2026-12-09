@@ -203,3 +203,11 @@ public import Wychelean.Signatures.MLDSA.Properties
 /-- info: 'Wychelean.Signatures.MLDSA.Internal.verify_sign_keyGen' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Wychelean.Signatures.MLDSA.Internal.verify_sign_keyGen
+
+/-- info: 'Wychelean.Signatures.MLDSA.HintBitPack_inv' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.HintBitPack_inv
+
+/-- info: 'Wychelean.Signatures.MLDSA.HintBitUnpack_HintBitPack' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Wychelean.Signatures.MLDSA.HintBitUnpack_HintBitPack
