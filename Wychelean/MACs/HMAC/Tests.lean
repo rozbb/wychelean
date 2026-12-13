@@ -1,0 +1,138 @@
+module
+
+public import Wychelean.MACs.HMAC
+public import RunTests.Basic
+public import RunTests.Parser.Hex
+public import RunTests.Parser.Wycheproof
+
+/-! HMAC known-answer tests. See TestVectors/README.md for sources. -/
+
+namespace Wychelean.MACs.HMAC.Tests
+
+open RunTests RunTests.Parser RunTests.Parser.Wycheproof
+
+private def evaluate (H : Hash) [DecidablePred H.Valid] {k n : Nat}
+    (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec H.L) := do
+  if hk : H.Valid k then
+    if hm : H.Valid (H.B + n) then
+      return hmac H key msg hk hm
+    else throw (IO.userError "HMAC inner input too long")
+  else throw (IO.userError "HMAC key too long")
+
+/-- NIST sample #1 for each hash. The SHA-2 keys are exactly one block long. -/
+private def nist : Suite where
+  name := "HMAC NIST examples"
+  tests := do
+    let msg := "Sample message for keylen=blocklen".toUTF8.data.toVector
+    let shortMsg := "Sample message for keylen<blocklen".toUTF8.data.toVector
+    let key (n : Nat) : ByteVec n := Vector.ofFn fun i => i.val.toUInt8
+    return [
+      check "SHA-256" (hex! "8bb9a1db9806f20df7f77b82138c7914d174d59e13dc4d0169c9057b133e1d62")
+        (← evaluate sha256 (key 64) msg),
+      check "SHA-512"
+        (hex! "fc25e240658ca785b7a811a8d3f7b4ca48cfa26a8a366bf2cd1f836b05fcb024bd36853081811d6cea4216ebad79da1cfcb95ea4586b8a0ce356596a55fb1347")
+        (← evaluate sha512 (key 128) msg),
+      check "SHA3-224"
+        (hex! "332cfd59347fdb8e576e77260be4aba2d6dc53117b3bfb52c6d18c04")
+        (← evaluate sha3_224 (key 28) shortMsg),
+      check "SHA3-256"
+        (hex! "4fe8e202c4f058e8dddc23d8c34e467343e23555e24fc2f025d598f558f67205")
+        (← evaluate sha3_256 (key 32) shortMsg),
+      check "SHA3-384"
+        (hex! "d588a3c51f3f2d906e8298c1199aa8ff6296218127f6b38a90b6afe2c5617725bc99987f79b22a557b6520db710b7f42")
+        (← evaluate sha3_384 (key 48) shortMsg),
+      check "SHA3-512"
+        (hex! "4efd629d6c71bf86162658f29943b1c308ce27cdfa6db0d9c3ce81763f9cbce5f7ebe9868031db1a8f8eb7b6b95e5c5e3f657a8996c86a2f6527e307f0213196")
+        (← evaluate sha3_512 (key 64) shortMsg)
+    ]
+
+/-- RFC 4231 §4. Only case 5 truncates both tags to their leftmost 128 bits. -/
+private def rfcCase {k n : Nat} (i : Nat) (key : ByteVec k) (msg : ByteVec n)
+    (tag256 : ByteVec (if i = 5 then 16 else 32))
+    (tag512 : ByteVec (if i = 5 then 16 else 64)) : IO (List Test) := do
+  let mac256 ← evaluate sha256 key msg
+  let mac512 ← evaluate sha512 key msg
+  return [
+    check s!"Case {i} SHA-256" (toHex tag256) (toHex (mac256.take tag256.size)),
+    check s!"Case {i} SHA-512" (toHex tag512) (toHex (mac512.take tag512.size))
+  ]
+
+private def rfc4231 : Suite where
+  name := "HMAC RFC 4231"
+  tests := do
+    let ascii := fun (s : String) => s.toUTF8.data
+    let cases := [
+      rfcCase 1 (Vector.replicate 20 0x0b)
+        (ascii "Hi There").toVector
+        (hex! "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7")
+        (hex! "87aa7cdea5ef619d4ff0b4241a1d6cb02379f4e2ce4ec2787ad0b30545e17cdedaa833b7d6b8a702038b274eaea3f4e4be9d914eeb61f1702e696c203a126854"),
+      rfcCase 2 (ascii "Jefe").toVector
+        (ascii "what do ya want for nothing?").toVector
+        (hex! "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
+        (hex! "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737"),
+      rfcCase 3 (Vector.replicate 20 0xaa)
+        (Vector.replicate 50 0xdd)
+        (hex! "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe")
+        (hex! "fa73b0089d56a284efb0f0756c890be9b1b5dbdd8ee81a3655f83e33b2279d39bf3e848279a722c806b485a47e67c807b946a337bee8942674278859e13292fb"),
+      rfcCase 4 (hex! "0102030405060708090a0b0c0d0e0f10111213141516171819")
+        (Vector.replicate 50 0xcd)
+        (hex! "82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b")
+        (hex! "b0ba465637458c6990e5a8c5f61d4af7e576d97ff94b872de76f8050361ee3dba91ca5c11aa25eb4d679275cc5788063a5f19741120c4f2de2adebeb10a298dd"),
+      rfcCase 5 (Vector.replicate 20 0x0c)
+        (ascii "Test With Truncation").toVector
+        (hex! "a3b6167473100ee06e0c796c2955552b")
+        (hex! "415fad6271580a531d4179bc891d87a6"),
+      rfcCase 6 (Vector.replicate 131 0xaa)
+        (ascii "Test Using Larger Than Block-Size Key - Hash Key First").toVector
+        (hex! "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54")
+        (hex! "80b24263c7c1a3ebb71493c1dd7be8b49b46d1f41b4aeec1121b013783f8f3526b56d037e05f2598bd0fd2215d6a1e5295e64f73f63f0aec8b915a985d786598"),
+      rfcCase 7 (Vector.replicate 131 0xaa)
+        (ascii "This is a test using a larger than block-size key and a larger than block-size data. The key needs to be hashed before being used by the HMAC algorithm.").toVector
+        (hex! "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2")
+        (hex! "e37b6a775dc87dbaa4dfa9f96e5e3ffddebd71f8867289865df5a32d20cdc944b6022cac3c4982b10d5eeb55c3e4de15134676fb6de0446065c97440fa8c6a58")
+    ]
+    return (← cases.mapM id).flatten
+
+private structure MacCase where
+  key : Array UInt8
+  msg : Array UInt8
+  tag : Array UInt8
+
+private def MacCase.ofJson (j : Lean.Json) : Except String MacCase := do
+  return { key := ← getHexBytes j "key", msg := ← getHexBytes j "msg",
+           tag := ← getHexBytes j "tag" }
+
+/-- Compare exactly the leftmost tagSize bits specified by the group, including
+for invalid cases where Wycheproof has modified the tag. -/
+private def wycheproof (H : Hash) [DecidablePred H.Valid] (alg : String) (count : Nat) : Suite where
+  name := s!"HMAC-{alg} Wycheproof"
+  verbose := false
+  tests := do
+    let path := s!"Wychelean/MACs/HMAC/TestVectors/hmac_{alg.toLower.replace "-" "_"}_test.json"
+    let file ← parseFile MacCase.ofJson path
+    unless file.algorithm == s!"HMAC{alg}" && file.numberOfTests == count do
+      throw (IO.userError s!"{path}: unexpected algorithm or test count")
+    let mut tests := #[]
+    for group in file.groups do
+      let keySize ← IO.ofExcept (getField Nat group.header "keySize")
+      let tagSize ← IO.ofExcept (getField Nat group.header "tagSize")
+      unless group.type == "MacTest" && 0 < tagSize && tagSize ≤ 8 * H.L do
+        throw (IO.userError s!"{path}: unexpected group type or tag size")
+      for c in group.cases do
+        let { key, msg, tag } := c.data
+        unless keySize == 8 * key.size && tagSize == 8 * tag.size do
+          throw (IO.userError s!"{c.name}: lengths disagree with group header")
+        if c.result == .acceptable then
+          throw (IO.userError s!"{c.name}: unexpected acceptable case")
+        let mac ← evaluate H key.toVector msg.toVector
+        let actual := (mac.take tag.size).toArray
+        tests := tests.push (check c.name (c.result == .valid) (actual == tag))
+    return tests.toList
+
+public def suites : List Suite :=
+  [nist, rfc4231,
+   wycheproof sha256 "SHA256" 174, wycheproof sha512 "SHA512" 174,
+   wycheproof sha3_224 "SHA3-224" 172, wycheproof sha3_256 "SHA3-256" 174,
+   wycheproof sha3_384 "SHA3-384" 174, wycheproof sha3_512 "SHA3-512" 174]
+
+end Wychelean.MACs.HMAC.Tests
