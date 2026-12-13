@@ -28,14 +28,13 @@ structure Hash where
 def zeroPad {n B : Nat} (x : ByteVec n) (h : n ≤ B) : ByteVec B :=
   (x ++ Vector.replicate (B - n) (0 : Byte)).cast (Nat.add_sub_of_le h)
 
-/-- FIPS 198-1 §4, steps 1–3. Only a key longer than one block is hashed. -/
+/-- FIPS 198-1 §4, steps 1–3. -/
 def normalizeKey (H : Hash) {k : Nat} (K : ByteVec k) (hk : k > H.B → H.Valid k) : ByteVec H.B :=
   if h : k = H.B then K.cast h                                      -- Step 1
   else if h' : k > H.B then zeroPad (H.hash K (hk h')) H.fits       -- Step 2
   else zeroPad K (by omega)                                         -- Step 3
 
-/-- FIPS 198-1 §4. Return the full L-byte MAC. The inner hash must accommodate
-the padded key block as well as the message. -/
+/-- FIPS 198-1 §4. Return the full L-byte MAC. -/
 def hmac (H : Hash) {k n : Nat} (K : ByteVec k) (text : ByteVec n)
     (hk : k > H.B → H.Valid k) (ht : H.Valid (H.B + n)) : ByteVec H.L :=
   let K₀ := normalizeKey H K hk                                     -- Steps 1–3

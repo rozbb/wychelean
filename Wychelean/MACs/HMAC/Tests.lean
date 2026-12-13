@@ -125,8 +125,7 @@ private def MacCase.ofJson (j : Lean.Json) : Except String MacCase := do
   return { key := ← getHexBytes j "key", msg := ← getHexBytes j "msg",
            tag := ← getHexBytes j "tag" }
 
-/-- Compare exactly the leftmost tagSize bits specified by the group, including
-for invalid cases where Wycheproof has modified the tag. -/
+/-- These Wycheproof groups keep a whole number of leading bytes (FIPS 198-1 §5). -/
 private def wycheproof (H : Hash) [DecidablePred H.Valid] (alg : String) (count : Nat) : Suite where
   name := s!"HMAC-{alg} Wycheproof"
   verbose := false
