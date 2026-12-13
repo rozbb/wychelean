@@ -14,7 +14,7 @@ https://doi.org/10.6028/NIST.FIPS.198-1
 namespace Wychelean.MACs.HMAC
 
 /-- A hash with a B-byte block and an L-byte digest. `Valid n` describes its input
-length restriction in bytes. Use `fun _ => True` for an unrestricted hash. -/
+length restriction in bytes. -/
 structure Hash where
   B : Nat
   L : Nat
@@ -31,7 +31,7 @@ def zeroPad {n B : Nat} (x : ByteVec n) (h : n ≤ B) : ByteVec B :=
 /-- FIPS 198-1 §4, steps 1–3. Only a key longer than one block is hashed. -/
 def normalizeKey (H : Hash) {k : Nat} (K : ByteVec k) (hk : k > H.B → H.Valid k) : ByteVec H.B :=
   if h : k = H.B then K.cast h                                      -- Step 1
-  else if h' : k > H.B then zeroPad (H.hash K (hk h')) H.fits      -- Step 2
+  else if h' : k > H.B then zeroPad (H.hash K (hk h')) H.fits       -- Step 2
   else zeroPad K (by omega)                                         -- Step 3
 
 /-- FIPS 198-1 §4. Return the full L-byte MAC. The inner hash must accommodate
