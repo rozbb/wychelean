@@ -13,38 +13,62 @@ open RunTests RunTests.Parser RunTests.Parser.Wycheproof
 
 private def evaluate (H : Hash) [DecidablePred H.Valid] {k n : Nat}
     (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec H.L) := do
-  if hk : H.Valid k then
+  if hk : k > H.B → H.Valid k then
     if hm : H.Valid (H.B + n) then
       return hmac H key msg hk hm
     else throw (IO.userError "HMAC inner input too long")
   else throw (IO.userError "HMAC key too long")
 
-/-- NIST sample #1 for each hash. The SHA-2 keys are exactly one block long. -/
+private def key (n : Nat) : ByteVec n := Vector.ofFn fun i => i.val.toUInt8
+
+/-- NIST SHA-3 samples 1–4 use increasing key bytes starting at zero. -/
+private def nistSHA3 (H : Hash) [DecidablePred H.Valid] (block : Nat)
+    (short equal long : ByteVec H.L) (truncated : ByteVec (H.L / 2)) : IO (List Test) := do
+  let name := s!"SHA3-{8 * H.L}"
+  let sample := fun (n : Nat) (suffix : String) =>
+    evaluate H (key n) ("Sample message for keylen" ++ suffix).toUTF8.data.toVector
+  return [
+    check s!"{name} #1" short (← sample H.L "<blocklen"),
+    check s!"{name} #2" equal (← sample block "=blocklen"),
+    check s!"{name} #3" long (← sample (block + H.L) ">blocklen"),
+    check s!"{name} #4" (toHex truncated)
+      (toHex ((← sample H.L "<blocklen, with truncated tag").take truncated.size))
+  ]
+
 private def nist : Suite where
   name := "HMAC NIST examples"
   tests := do
     let msg := "Sample message for keylen=blocklen".toUTF8.data.toVector
-    let shortMsg := "Sample message for keylen<blocklen".toUTF8.data.toVector
-    let key (n : Nat) : ByteVec n := Vector.ofFn fun i => i.val.toUInt8
-    return [
+    let sha2 := [
       check "SHA-256" (hex! "8bb9a1db9806f20df7f77b82138c7914d174d59e13dc4d0169c9057b133e1d62")
         (← evaluate sha256 (key 64) msg),
       check "SHA-512"
         (hex! "fc25e240658ca785b7a811a8d3f7b4ca48cfa26a8a366bf2cd1f836b05fcb024bd36853081811d6cea4216ebad79da1cfcb95ea4586b8a0ce356596a55fb1347")
-        (← evaluate sha512 (key 128) msg),
-      check "SHA3-224"
-        (hex! "332cfd59347fdb8e576e77260be4aba2d6dc53117b3bfb52c6d18c04")
-        (← evaluate sha3_224 (key 28) shortMsg),
-      check "SHA3-256"
-        (hex! "4fe8e202c4f058e8dddc23d8c34e467343e23555e24fc2f025d598f558f67205")
-        (← evaluate sha3_256 (key 32) shortMsg),
-      check "SHA3-384"
-        (hex! "d588a3c51f3f2d906e8298c1199aa8ff6296218127f6b38a90b6afe2c5617725bc99987f79b22a557b6520db710b7f42")
-        (← evaluate sha3_384 (key 48) shortMsg),
-      check "SHA3-512"
-        (hex! "4efd629d6c71bf86162658f29943b1c308ce27cdfa6db0d9c3ce81763f9cbce5f7ebe9868031db1a8f8eb7b6b95e5c5e3f657a8996c86a2f6527e307f0213196")
-        (← evaluate sha3_512 (key 64) shortMsg)
+        (← evaluate sha512 (key 128) msg)
     ]
+    let sha3 := [
+      nistSHA3 sha3_224 144
+        (hex! "332cfd59347fdb8e576e77260be4aba2d6dc53117b3bfb52c6d18c04")
+        (hex! "d8b733bcf66c644a12323d564e24dcf3fc75f231f3b67968359100c7")
+        (hex! "078695eecc227c636ad31d063a15dd05a7e819a66ec6d8de1e193e59")
+        (hex! "8569c54cbb00a9b78ff1b391b0e5"),
+      nistSHA3 sha3_256 136
+        (hex! "4fe8e202c4f058e8dddc23d8c34e467343e23555e24fc2f025d598f558f67205")
+        (hex! "68b94e2e538a9be4103bebb5aa016d47961d4d1aa906061313b557f8af2c3faa")
+        (hex! "9bcf2c238e235c3ce88404e813bd2f3a97185ac6f238c63d6229a00b07974258")
+        (hex! "c8dc7148d8c1423aa549105dafdf9cad"),
+      nistSHA3 sha3_384 104
+        (hex! "d588a3c51f3f2d906e8298c1199aa8ff6296218127f6b38a90b6afe2c5617725bc99987f79b22a557b6520db710b7f42")
+        (hex! "a27d24b592e8c8cbf6d4ce6fc5bf62d8fc98bf2d486640d9eb8099e24047837f5f3bffbe92dcce90b4ed5b1e7e44fa90")
+        (hex! "e5ae4c739f455279368ebf36d4f5354c95aa184c899d3870e460ebc288ef1f9470053f73f7c6da2a71bcaec38ce7d6ac")
+        (hex! "25f4bf53606e91af79d24a4bb1fd6aecd44414a30c8ebb0a"),
+      nistSHA3 sha3_512 72
+        (hex! "4efd629d6c71bf86162658f29943b1c308ce27cdfa6db0d9c3ce81763f9cbce5f7ebe9868031db1a8f8eb7b6b95e5c5e3f657a8996c86a2f6527e307f0213196")
+        (hex! "544e257ea2a3e5ea19a590e6a24b724ce6327757723fe2751b75bf007d80f6b360744bf1b7a88ea585f9765b47911976d3191cf83c039f5ffab0d29cc9d9b6da")
+        (hex! "5f464f5e5b7848e3885e49b2c385f0694985d0e38966242dc4a5fe3fea4b37d46b65ceced5dcf59438dd840bab22269f0ba7febdb9fcf74602a35666b2a32915")
+        (hex! "7bb06d859257b25ce73ca700df34c5cbef5c898bac91029e0b27975d4e526a08")
+    ]
+    return sha2 ++ (← sha3.mapM id).flatten
 
 /-- RFC 4231 §4. Only case 5 truncates both tags to their leftmost 128 bits. -/
 private def rfcCase {k n : Nat} (i : Nat) (key : ByteVec k) (msg : ByteVec n)
