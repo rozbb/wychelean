@@ -13,7 +13,6 @@ namespace Wychelean.MACs.HMAC
 
 open Wychelean.Hashes
 
-/-- SHA-256 parameters for `hmac sha256`. -/
 abbrev sha256 : Hash where
   B := SHA256.blockBits / 8
   L := SHA256.digestBytes
@@ -23,7 +22,6 @@ abbrev sha256 : Hash where
   outerValid := by decide
   hash := SHA256.sha256
 
-/-- SHA-512 parameters for `hmac sha512`. -/
 abbrev sha512 : Hash where
   B := SHA512.blockBits / 8
   L := SHA512.digestBytes
@@ -33,7 +31,7 @@ abbrev sha512 : Hash where
   outerValid := by decide
   hash := SHA512.sha512
 
-/-- For SHA-3, B is the sponge rate in bytes (FIPS 202 §§5.2, 6.1). -/
+/-- For SHA-3, B is the sponge rate in bytes (FIPS 202 §7, Table 3). -/
 abbrev ofSHA3 {L : Nat} (f : {n : Nat} → ByteVec n → ByteVec L)
     (positive : 0 < L) (fits : L ≤ 200 - 2 * L) : Hash where
   B := 200 - 2 * L
