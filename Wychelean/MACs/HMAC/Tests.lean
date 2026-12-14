@@ -11,10 +11,21 @@ namespace Wychelean.MACs.HMAC.Tests
 
 open RunTests RunTests.Parser RunTests.Parser.Wycheproof
 
+/-- Last admissible and first excluded byte lengths under FIPS 198-1 §2.3. -/
+private abbrev atBoundary (H : Hash) (limit : Nat) : Prop :=
+  H.ValidText (limit - 1) ∧ ¬ H.ValidText limit
+
+example : atBoundary sha256 (2 ^ 61 - 64) := by decide
+example : atBoundary sha512 (2 ^ 125 - 128) := by decide
+example : atBoundary sha3_224 (2 ^ 141 - 144) := by decide
+example : atBoundary sha3_256 (2 ^ 133 - 136) := by decide
+example : atBoundary sha3_384 (2 ^ 101 - 104) := by decide
+example : atBoundary sha3_512 (2 ^ 69 - 72) := by decide
+
 private def evaluate (H : Hash) [DecidablePred H.Valid] {k n : Nat}
     (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec H.L) := do
   if hk : k > H.B → H.Valid k then
-    if hm : H.Valid (H.B + n) then
+    if hm : H.ValidText n then
       return hmac H key msg hk hm
     else throw (IO.userError "HMAC inner input too long")
   else throw (IO.userError "HMAC key too long")
