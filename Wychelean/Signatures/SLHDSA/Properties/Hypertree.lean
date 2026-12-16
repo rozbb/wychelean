@@ -47,7 +47,7 @@ theorem ht_sign_eq (hl : idx_leaf < 2 ^ h' p) :
   · intro j s ih
     obtain ⟨ht, hr, hs⟩ := ih
     dsimp only [P]
-    rw [ht, hr j.isLt, ← treeAt_succ]
+    rw [ht, hr j.isLt, Nat.shiftRight_eq_div_pow, ← treeAt_succ]
     refine ⟨rfl, ?_, ?_⟩
     · intro hj
       rw [ite_eq_left hj, xmss_correct _ _ _ _ _ _ (Nat.mod_lt _ (Nat.pow_pos (by decide)))]
@@ -80,7 +80,7 @@ theorem ht_correct (p : ParameterSet) (M SK_seed PK_seed : Block p) (idx_tree id
   · simp [P, sigAt, rootAt, treeAt, xmss_correct _ _ _ _ _ _ hl]
   · intro j s ih
     dsimp only [P]
-    rw [ih.1, ih.2, ← treeAt_succ, sigAt,
+    rw [ih.1, ih.2, Nat.shiftRight_eq_div_pow, ← treeAt_succ, sigAt,
       xmss_correct _ _ _ _ _ _ (Nat.mod_lt _ (Nat.pow_pos (by decide)))]
     exact ⟨rfl, rfl⟩
 

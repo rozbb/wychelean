@@ -33,7 +33,7 @@ def forsJoin (p : ParameterSet) (PK_seed : Block p) (idx_tree : UInt64) (idx_lea
   let ADRS : Address := ⟨0, idx_tree, .forsTree idx_leaf z.toUInt32 i.toUInt32⟩  -- Alg. 15, steps 9–10
   H p PK_seed ADRS ((left ‖ right).cast (by omega))                              -- Alg. 15, step 11
 
-/-! ## Algorithm 15 - fors_node(SK.seed, i, z, PK.seed, ADRS) -/
+/-! ## §8.2 Algorithm 15 - fors_node(SK.seed, i, z, PK.seed, ADRS) -/
 def fors_node (p : ParameterSet) (SK_seed : Block p) (i z : Nat) (PK_seed : Block p)
     (idx_tree : UInt64) (idx_leaf : UInt32) : Block p :=
   let leaf := fun j =>
@@ -46,7 +46,7 @@ def forsIndices (p : ParameterSet) (md : ByteVec (mdLen p)) : Vector Nat (k p) :
   let digits := base_2b md (a p) (k p) (by unfold mdLen; omega)
   Vector.ofFn fun i => 2 ^ a p * i.val + digits[i.val].val
 
-/-! ## Algorithm 16 - fors_sign(md, SK.seed, PK.seed, ADRS) -/
+/-! ## §8.3 Algorithm 16 - fors_sign(md, SK.seed, PK.seed, ADRS) -/
 def fors_sign (p : ParameterSet) (md : ByteVec (mdLen p)) (SK_seed PK_seed : Block p)
     (idx_tree : UInt64) (idx_leaf : UInt32) : ForsSig p := Id.run do
   let zero := Vector.replicate (n p) (0 : Byte)
@@ -66,7 +66,7 @@ def forsCompress (p : ParameterSet) (PK_seed : Block p) (idx_tree : UInt64) (idx
     (roots : Vector (Block p) (k p)) : Block p :=
   T p PK_seed ⟨0, idx_tree, .forsRoots idx_leaf⟩ (k p) roots.flatten (k_bounds p)  -- Alg. 17, steps 21–25
 
-/-! ## Algorithm 17 - fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS) -/
+/-! ## §8.4 Algorithm 17 - fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS) -/
 def fors_pkFromSig (p : ParameterSet) (SIG_FORS : ForsSig p) (md : ByteVec (mdLen p))
     (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32) : Block p := Id.run do
   let indices := forsIndices p md                                                           -- Alg. 17, step 1

@@ -66,7 +66,7 @@ abbrev m (p : ParameterSet) := p.params.m
 /-- WOTS+ chain count for lg w = 4 (§5). -/
 abbrev len (p : ParameterSet) := 2 * n p + 3
 
-/-- Signature length in bytes (Table 2). -/
+/-- Signature length in bytes (§9.2, Figure 17). -/
 abbrev sigLen (p : ParameterSet) :=
   n p * (1 + k p * (1 + a p) + h p + d p * len p)
 

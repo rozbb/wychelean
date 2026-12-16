@@ -17,16 +17,12 @@ theorem digestSize (p : ParameterSet) : m p = mdLen p + treeLen p + leafLen p :=
   obtain ⟨_, v⟩ := p
   cases v <;> simp [m, mdLen, treeLen, treeBits, leafLen, k, a, h, h', ParameterSet.params]
 
-theorem indexWidths (p : ParameterSet) : treeBits p ≤ 64 ∧ h' p ≤ 32 := by
-  obtain ⟨_, v⟩ := p
-  cases v <;> exact of_decide_eq_true rfl
-
 structure Digest (p : ParameterSet) where
   md : ByteVec (mdLen p)
   idx_tree : UInt64
   idx_leaf : UInt32
 
-/-! ## Algorithm 19 - Digest parsing (steps 6–10) -/
+/-! ## §9.2 Algorithm 19 - Digest parsing (steps 6–10) -/
 def splitDigest (p : ParameterSet) (digest : ByteVec (m p)) : Digest p :=
   have := digestSize p
   let md := trunc (mdLen p) digest (by omega)                             -- Alg. 19, step 6

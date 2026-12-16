@@ -1,7 +1,6 @@
 module
 
 public import Wychelean.Utils.Bits
-public import Wychelean.Signatures.SLHDSA.Parameters
 
 /-! FIPS 205 §4.2 addresses and §11.2 compressed addresses. -/
 

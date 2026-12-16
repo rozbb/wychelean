@@ -48,14 +48,14 @@ abbrev Valid (PH : PreHash) (l : Nat) : Prop :=
 instance (PH : PreHash) (l : Nat) : Decidable (PH.Valid l) := by
   cases PH <;> unfold Valid <;> exact inferInstanceAs (Decidable _)
 
-/-- FIPS 180-4 §§5.3.4–5.3.6, 6.5–6.7. -/
+/-- FIPS 180-4 §§5.3.4, 5.3.6, 6.5–6.7. -/
 def sha512Trunc {l : Nat} (M : ByteVec l) (_h : 8 * l < 2 ^ 128)
     (iv : SHA512.State) (size : Nat) (hs : size ≤ 64) : ByteVec size :=
   let blocks := SHA512.parse (SHA512.padded (BitVec.ofBytesBE M)) (SHA512.padded_aligned _)
   trunc size (BitVec.toBytesBE (n := 64) (blocks.foldl SHA512.compress iv).toBitVec) hs
 
 def digest {l : Nat} (M : ByteVec l) : (PH : PreHash) → PH.Valid l → ByteVec PH.outLen
-  | .sha224, _ =>
+  | .sha224, _ =>  -- FIPS 180-4 §§5.3.2, 6.3
     let iv : SHA256.State := ⟨0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939,
       0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4⟩
     let blocks := SHA256.parse (SHA256.padded (BitVec.ofBytesBE M)) (SHA256.padded_aligned _)
@@ -93,13 +93,13 @@ theorem validMessage (PH : PreHash) (p : ParameterSet) {c : Nat} (hc : c ≤ 255
 
 end PreHash
 
-/-! ## Algorithm 23 - hash_slh_sign(M, ctx, PH, SK) -/
+/-! ## §10.2.2 Algorithm 23 - hash_slh_sign(M, ctx, PH, SK) -/
 def hash_slh_sign (p : ParameterSet) {l c : Nat} (M : ByteVec l) (ctx : ByteVec c)
     (PH : PreHash) (SK : SecretKey p) (addrnd : Option (Block p)) (hc : c ≤ 255)
     (hv : PH.Valid l) : Signature p :=
   slh_sign_internal p (PH.message M ctx hc hv) SK addrnd (PH.validMessage p hc)  -- Alg. 23, steps 24–26
 
-/-! ## Algorithm 25 - hash_slh_verify(M, SIG, ctx, PH, PK) -/
+/-! ## §10.3 Algorithm 25 - hash_slh_verify(M, SIG, ctx, PH, PK) -/
 def hash_slh_verify (p : ParameterSet) {l c : Nat} (M : ByteVec l) (SIG : Signature p)
     (ctx : ByteVec c) (PH : PreHash) (PK : PublicKey p) (hc : c ≤ 255)
     (hv : PH.Valid l) : Bool :=

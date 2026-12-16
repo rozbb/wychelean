@@ -1,5 +1,6 @@
 module
 
+public import Wychelean.Signatures.SLHDSA.Parameters
 public import Wychelean.Signatures.SLHDSA.Address
 public import Wychelean.MACs.HMAC
 
