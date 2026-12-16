@@ -1,5 +1,6 @@
 module
 
+public import Wychelean.Utils.Bytes
 public import Wychelean.Signatures.SLHDSA.Parameters
 
 /-! FIPS 205 §4.2 addresses and §11.2 compressed addresses. -/
@@ -18,12 +19,13 @@ inductive AddressType where
   | wotsPRF (keyPair chain : UInt32)
   | forsPRF (keyPair index : UInt32)
 
+/-- Table 2 requires at most 64 tree bits and 8 layer bits. -/
 structure Address where
   layer : UInt8
   tree : UInt64
   kind : AddressType
 
-/-- All Table 2 parameter sets use at most 64 tree bits and 8 layer bits. -/
+/-- §4.2, ADRS. -/
 def Address.toBytes (adrs : Address) : ByteVec 32 :=
   let word := fun (x : UInt32) => BitVec.toBytesBE (n := 4) x.toBitVec
   let fields := fun (t x y z : UInt32) => word t ++ word x ++ word y ++ word z

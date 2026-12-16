@@ -1,7 +1,5 @@
 module
 
-public import Wychelean.Utils.Bytes
-
 /-!
 # SLH-DSA parameters
 FIPS 205 §11, Table 2. https://doi.org/10.6028/NIST.FIPS.205
@@ -22,6 +20,7 @@ deriving DecidableEq
 structure ParameterSet where
   family : Family
   variant : Variant
+deriving DecidableEq
 
 structure Parameters where
   n : Nat
@@ -41,25 +40,46 @@ def ParameterSet.params (p : ParameterSet) : Parameters :=
   | .s256 => ⟨32, 64,  8, 8, 14, 22, 47⟩
   | .f256 => ⟨32, 68, 17, 4,  9, 35, 49⟩
 
-abbrev ParameterSet.n (p : ParameterSet) := p.params.n
-abbrev ParameterSet.m (p : ParameterSet) := p.params.m
+/-! ## §11 Table 2 - Parameter sets -/
 
-/-- WOTS+ uses lg w = 4 and three checksum digits for all parameter sets. -/
-def ParameterSet.len (p : ParameterSet) := 2 * p.n + 3
+/-- Security parameter in bytes. -/
+abbrev n (p : ParameterSet) := p.params.n
 
-def ParameterSet.sigBytes (p : ParameterSet) :=
-  p.n * (1 + p.params.k * (1 + p.params.a) + p.params.h + p.params.d * p.len)
+/-- Hypertree height. -/
+abbrev h (p : ParameterSet) := p.params.h
 
-theorem ParameterSet.n_le (p : ParameterSet) : p.n ≤ 32 := by
-  obtain ⟨f, v⟩ := p
-  cases f <;> cases v <;> decide
+/-- Number of hypertree layers. -/
+abbrev d (p : ParameterSet) := p.params.d
 
-theorem ParameterSet.heights (p : ParameterSet) : p.params.h = p.params.d * p.params.h' := by
-  obtain ⟨f, v⟩ := p
-  cases f <;> cases v <;> decide
+/-- Height of each XMSS tree. -/
+abbrev h' (p : ParameterSet) := p.params.h'
 
-theorem ParameterSet.m_le (p : ParameterSet) : p.m ≤ 49 := by
-  obtain ⟨f, v⟩ := p
-  cases f <;> cases v <;> decide
+/-- Height of each FORS tree. -/
+abbrev a (p : ParameterSet) := p.params.a
+
+/-- Number of FORS trees. -/
+abbrev k (p : ParameterSet) := p.params.k
+
+/-- Message digest length in bytes. -/
+abbrev m (p : ParameterSet) := p.params.m
+
+/-- WOTS+ chain count for lg w = 4 (§5). -/
+abbrev len (p : ParameterSet) := 2 * n p + 3
+
+/-- Signature length in bytes (Table 2). -/
+abbrev sigLen (p : ParameterSet) :=
+  n p * (1 + k p * (1 + a p) + h p + d p * len p)
+
+theorem n_le (p : ParameterSet) : n p ≤ 32 := by
+  obtain ⟨_, v⟩ := p
+  cases v <;> exact of_decide_eq_true rfl
+
+theorem m_le (p : ParameterSet) : m p ≤ 49 := by
+  obtain ⟨_, v⟩ := p
+  cases v <;> exact of_decide_eq_true rfl
+
+theorem k_bounds (p : ParameterSet) : 2 ≤ k p ∧ k p ≤ len p := by
+  obtain ⟨_, v⟩ := p
+  cases v <;> exact of_decide_eq_true rfl
 
 end Wychelean.Signatures.SLHDSA

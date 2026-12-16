@@ -11,91 +11,106 @@ namespace Wychelean.Signatures.SLHDSA
 
 open Wychelean.Hashes Wychelean.MACs.HMAC
 
+/-- §11.2, leftmost bytes. -/
 def trunc {l : Nat} (n : Nat) (x : ByteVec l) (h : n ≤ l) : ByteVec n :=
   (x.take n).cast (Nat.min_eq_left h)
 
-theorem seedSize (p : ParameterSet) : p.n ≤ 64 := Nat.le_trans p.n_le (by decide)
+theorem n_le_64 (p : ParameterSet) : n p ≤ 64 := Nat.le_trans (n_le p) (by decide)
 
-def Internal.singleBlock (p : ParameterSet) (pkSeed inputBlock : ByteVec p.n)
-    (adrs : Address) : ByteVec p.n :=
+/-- §11, category 1 parameter sets. -/
+abbrev categoryOne (p : ParameterSet) := n p = 16
+
+def Internal.singleBlock (p : ParameterSet) (pkSeed inputBlock : ByteVec (n p))
+    (adrs : Address) : ByteVec (n p) :=
   match p.family with
-  | .shake => SHA3.shake256 (pkSeed ++ adrs.toBytes ++ inputBlock) p.n
+  | .shake => SHA3.shake256 (pkSeed ++ adrs.toBytes ++ inputBlock) (n p)
   | .sha2 =>
-    let input := zeroPad pkSeed (seedSize p) ++ adrs.compress ++ inputBlock
-    trunc p.n (SHA256.sha256 input (by have := p.n_le; omega)) p.n_le
+    let input := zeroPad pkSeed (n_le_64 p) ++ adrs.compress ++ inputBlock
+    trunc (n p) (SHA256.sha256 input (by have := n_le p; omega)) (n_le p)
 
-def PRF (p : ParameterSet) (pkSeed skSeed : ByteVec p.n) (adrs : Address) : ByteVec p.n :=
+/-- §4.1, secret value generation. -/
+def PRF (p : ParameterSet) (pkSeed skSeed : ByteVec (n p)) (adrs : Address) : ByteVec (n p) :=
   Internal.singleBlock p pkSeed skSeed adrs
 
-def F (p : ParameterSet) (pkSeed : ByteVec p.n) (adrs : Address) (msg : ByteVec p.n) :
-    ByteVec p.n :=
+/-- §4.1, one-block hash. -/
+def F (p : ParameterSet) (pkSeed : ByteVec (n p)) (adrs : Address) (msg : ByteVec (n p)) :
+    ByteVec (n p) :=
   Internal.singleBlock p pkSeed msg adrs
 
-/-- FIPS 205 §4.1. T compresses ℓ blocks, including the two-block case H. -/
-def T (p : ParameterSet) (pkSeed : ByteVec p.n) (adrs : Address)
-    (ℓ : Nat) (msg : ByteVec (ℓ * p.n)) (h : ℓ ≤ p.len) : ByteVec p.n :=
-  have hl : ℓ ≤ 67 := by unfold ParameterSet.len at h; have := p.n_le; omega
-  have bound := Nat.mul_le_mul hl p.n_le
+/-- §4.1, multi-block hash. -/
+def T (p : ParameterSet) (pkSeed : ByteVec (n p)) (adrs : Address)
+    (ℓ : Nat) (msg : ByteVec (ℓ * n p)) (h : 2 ≤ ℓ ∧ ℓ ≤ len p) : ByteVec (n p) :=
+  have hl : ℓ ≤ 67 := by unfold len at h; have := n_le p; omega
+  have bound := Nat.mul_le_mul hl (n_le p)
   match p.family with
-  | .shake => SHA3.shake256 (pkSeed ++ adrs.toBytes ++ msg) p.n
+  | .shake => SHA3.shake256 (pkSeed ++ adrs.toBytes ++ msg) (n p)
   | .sha2 =>
-    if p.n = 16 then
-      let input := zeroPad pkSeed (seedSize p) ++ adrs.compress ++ msg
-      trunc p.n (SHA256.sha256 input (by omega)) p.n_le
+    if categoryOne p then
+      let input := zeroPad pkSeed (n_le_64 p) ++ adrs.compress ++ msg
+      trunc (n p) (SHA256.sha256 input (by omega)) (n_le p)
     else
-      let input := zeroPad pkSeed (B := 128) (by have := p.n_le; omega) ++ adrs.compress ++ msg
-      trunc p.n (SHA512.sha512 input (by omega)) (seedSize p)
+      let input := zeroPad pkSeed (B := 128) (by have := n_le p; omega) ++ adrs.compress ++ msg
+      trunc (n p) (SHA512.sha512 input (by omega)) (n_le_64 p)
 
-def H (p : ParameterSet) (pkSeed : ByteVec p.n) (adrs : Address) (msg : ByteVec (2 * p.n)) :
-    ByteVec p.n :=
-  T p pkSeed adrs 2 msg (by unfold ParameterSet.len; omega)
+/-- §4.1, two-block hash. -/
+def H (p : ParameterSet) (pkSeed : ByteVec (n p)) (adrs : Address) (msg : ByteVec (2 * n p)) :
+    ByteVec (n p) :=
+  T p pkSeed adrs 2 msg (by unfold len; omega)
 
-/-- The HMAC input bound for signing also suffices for Hmsg since 2n ≤ B. -/
-abbrev ParameterSet.ValidMessage (p : ParameterSet) (l : Nat) : Prop :=
+/-- §11.2, HMAC inner input for PRFmsg. -/
+abbrev ParameterSet.ValidPRFInput (p : ParameterSet) (l : Nat) : Prop :=
   p.family = .sha2 →
-    if p.n = 16 then 8 * (64 + (p.n + l)) < 2 ^ 64
-    else 8 * (128 + (p.n + l)) < 2 ^ 128
+    if categoryOne p then 8 * (64 + (n p + l)) < 2 ^ 64
+    else 8 * (128 + (n p + l)) < 2 ^ 128
 
-def PRFmsg (p : ParameterSet) {l : Nat} (skPrf optRand : ByteVec p.n) (msg : ByteVec l)
-    (h : p.ValidMessage l) : ByteVec p.n :=
+/-- §4.1, per-message randomizer. -/
+def PRFmsg (p : ParameterSet) {l : Nat} (skPrf optRand : ByteVec (n p)) (msg : ByteVec l)
+    (h : p.ValidPRFInput l) : ByteVec (n p) :=
   match hf : p.family with
-  | .shake => SHA3.shake256 (skPrf ++ optRand ++ msg) p.n
+  | .shake => SHA3.shake256 (skPrf ++ optRand ++ msg) (n p)
   | .sha2 =>
     have hm := h hf
-    have hn := p.n_le
-    if he : p.n = 16 then
-      have hm : 8 * (64 + (p.n + l)) < 2 ^ 64 := by simpa only [ite_eq_left he] using hm
-      trunc p.n (hmac sha256 skPrf (optRand ++ msg)
-        (by change p.n > 64 → _; omega) ⟨hm, hm⟩) hn
+    have hn := n_le p
+    if he : categoryOne p then
+      have hm : 8 * (64 + (n p + l)) < 2 ^ 64 := by simpa only [ite_eq_left he] using hm
+      trunc (n p) (hmac sha256 skPrf (optRand ++ msg)
+        (by change n p > 64 → _; omega) ⟨hm, hm⟩) hn
     else
-      have hm : 8 * (128 + (p.n + l)) < 2 ^ 128 := by simpa only [ite_eq_right he] using hm
-      trunc p.n (hmac sha512 skPrf (optRand ++ msg)
-        (by change p.n > 128 → _; omega) ⟨hm, hm⟩) (seedSize p)
+      have hm : 8 * (128 + (n p + l)) < 2 ^ 128 := by simpa only [ite_eq_right he] using hm
+      trunc (n p) (hmac sha512 skPrf (optRand ++ msg)
+        (by change n p > 128 → _; omega) ⟨hm, hm⟩) (n_le_64 p)
 
-/-- RFC 8017 B.2.1. At most two SHA-256 blocks or one SHA-512 block are needed. -/
-def Internal.mgf256 (p : ParameterSet) (seed : ByteVec (p.n + p.n + 32)) : ByteVec p.m :=
-  have hn := p.n_le
+/-- RFC 8017 B.2.1. MGF1 with SHA-256. -/
+def Internal.mgf256 (p : ParameterSet) (seed : ByteVec (n p + n p + 32)) : ByteVec (m p) :=
+  have hn := n_le p
   let block := fun (i : UInt8) =>
     SHA256.sha256 (seed ++ #v[0, 0, 0, i]) (by omega)
-  if h : p.m ≤ 32 then trunc p.m (block 0) h
-  else trunc p.m (block 0 ++ block 1) (by change p.m ≤ 64; have := p.m_le; omega)
+  if h : m p ≤ 32 then trunc (m p) (block 0) h
+  else trunc (m p) (block 0 ++ block 1) (by change m p ≤ 64; have := m_le p; omega)
 
-def Hmsg (p : ParameterSet) {l : Nat} (R pkSeed pkRoot : ByteVec p.n) (msg : ByteVec l)
-    (h : p.ValidMessage l) : ByteVec p.m :=
+/-- §11.2, input to the initial hash in Hmsg. -/
+abbrev ParameterSet.ValidDigestInput (p : ParameterSet) (l : Nat) : Prop :=
+  p.family = .sha2 →
+    if categoryOne p then 8 * (3 * n p + l) < 2 ^ 64
+    else 8 * (3 * n p + l) < 2 ^ 128
+
+/-- §4.1, message digest. -/
+def Hmsg (p : ParameterSet) {l : Nat} (R pkSeed pkRoot : ByteVec (n p)) (msg : ByteVec l)
+    (h : p.ValidDigestInput l) : ByteVec (m p) :=
   let input := R ++ pkSeed ++ pkRoot ++ msg
   match hf : p.family with
-  | .shake => SHA3.shake256 input p.m
+  | .shake => SHA3.shake256 input (m p)
   | .sha2 =>
     have hm := h hf
-    have hn := p.n_le
-    if he : p.n = 16 then
+    have hn := n_le p
+    if he : categoryOne p then
       let digest := SHA256.sha256 input (by rw [ite_eq_left he] at hm; omega)
       Internal.mgf256 p (R ++ pkSeed ++ digest)
     else
       let digest := SHA512.sha512 input (by rw [ite_eq_right he] at hm; omega)
       let seed := R ++ pkSeed ++ digest
-      let block := SHA512.sha512 (seed ++ Vector.replicate 4 (0 : Byte))
+      let block := SHA512.sha512 (seed ++ #v[0, 0, 0, (0 : Byte)])
         (by unfold SHA512.digestBytes; omega)
-      trunc p.m block (by change p.m ≤ 64; have := p.m_le; omega)
+      trunc (m p) block (by change m p ≤ 64; have := m_le p; omega)
 
 end Wychelean.Signatures.SLHDSA

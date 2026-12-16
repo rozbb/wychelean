@@ -2,40 +2,38 @@ module
 
 public import Wychelean.Signatures.SLHDSA.Hash
 
-/-! FIPS 205 Algorithms 19 and 20, selection of the FORS message and hypertree position. -/
+/-! FIPS 205 Algorithms 19 and 20, FORS message and hypertree position. -/
 
 @[expose] public section
 
 namespace Wychelean.Signatures.SLHDSA
 
-abbrev ParameterSet.mdBytes (p : ParameterSet) := (p.params.k * p.params.a + 7) / 8
-abbrev ParameterSet.treeBits (p : ParameterSet) := p.params.h - p.params.h'
-abbrev ParameterSet.treeBytes (p : ParameterSet) := (p.treeBits + 7) / 8
-abbrev ParameterSet.leafBytes (p : ParameterSet) := (p.params.h' + 7) / 8
+abbrev mdLen (p : ParameterSet) := (k p * a p + 7) / 8
+abbrev treeBits (p : ParameterSet) := h p - h' p
+abbrev treeLen (p : ParameterSet) := (treeBits p + 7) / 8
+abbrev leafLen (p : ParameterSet) := (h' p + 7) / 8
 
-theorem ParameterSet.digestSize (p : ParameterSet) :
-    p.m = p.mdBytes + p.treeBytes + p.leafBytes := by
-  obtain ⟨f, v⟩ := p
-  cases f <;> cases v <;> decide
+theorem digestSize (p : ParameterSet) : m p = mdLen p + treeLen p + leafLen p := by
+  obtain ⟨_, v⟩ := p
+  cases v <;> simp [m, mdLen, treeLen, treeBits, leafLen, k, a, h, h', ParameterSet.params]
+
+theorem indexWidths (p : ParameterSet) : treeBits p ≤ 64 ∧ h' p ≤ 32 := by
+  obtain ⟨_, v⟩ := p
+  cases v <;> exact of_decide_eq_true rfl
 
 structure Digest (p : ParameterSet) where
-  md : ByteVec p.mdBytes
+  md : ByteVec (mdLen p)
   tree : UInt64
   leaf : UInt32
 
-/-- Algorithm 19, steps 6–10. Each field occupies a whole number of bytes. -/
-def splitDigest (p : ParameterSet) (digest : ByteVec p.m) : Digest p :=
-  have := p.digestSize
-  let md := (digest.take p.mdBytes).cast (show min p.mdBytes p.m = p.mdBytes by omega)
-  let tree := digest.extract p.mdBytes (p.mdBytes + p.treeBytes)
-  let leaf := digest.extract (p.mdBytes + p.treeBytes) p.m
-  let idxTree := (BitVec.ofBytesBE tree).toNat % 2 ^ p.treeBits
-  let idxLeaf := (BitVec.ofBytesBE leaf).toNat % 2 ^ p.params.h'
+/-! ## Algorithm 19 - Digest parsing (steps 6–10) -/
+def splitDigest (p : ParameterSet) (digest : ByteVec (m p)) : Digest p :=
+  have := digestSize p
+  let md := trunc (mdLen p) digest (by omega)                       -- Alg. 19, step 6
+  let tree := digest.extract (mdLen p) (mdLen p + treeLen p)        -- Alg. 19, step 7
+  let leaf := digest.extract (mdLen p + treeLen p) (m p)            -- Alg. 19, step 8
+  let idxTree := (BitVec.ofBytesBE tree).toNat % 2 ^ treeBits p     -- Alg. 19, step 9
+  let idxLeaf := (BitVec.ofBytesBE leaf).toNat % 2 ^ h' p           -- Alg. 19, step 10
   ⟨md, idxTree.toUInt64, idxLeaf.toUInt32⟩
-
-/-- Algorithm 14, fors_skGen. -/
-def fors_skGen (p : ParameterSet) (skSeed pkSeed : ByteVec p.n)
-    (tree : UInt64) (keyPair index : UInt32) : ByteVec p.n :=
-  PRF p pkSeed skSeed ⟨0, tree, .forsPRF keyPair index⟩
 
 end Wychelean.Signatures.SLHDSA
