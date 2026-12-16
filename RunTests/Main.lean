@@ -9,6 +9,7 @@ public import Wychelean.Hashes.SHA3.Tests
 public import Wychelean.Hashes.TurboSHAKE.Tests
 public import Wychelean.KEM.MLKEM.Tests
 public import Wychelean.MACs.HMAC.Tests
+public import Wychelean.Signatures.SLHDSA.Tests
 public import Wychelean.Utils.PolyRing.Tests
 public import Wychelean.Permutations.Keccak.Tests
 public import Wychelean.StreamCiphers.ChaCha.Tests
@@ -38,6 +39,7 @@ def suites (full := false): List Suite :=
     Hashes.TurboSHAKE.Tests.suites full,
     KEM.MLKEM.Tests.suites full,
     MACs.HMAC.Tests.suites,
+    Signatures.SLHDSA.Tests.suites,
     Utils.PolyRing.Tests.suites,
     Permutations.Keccak.Tests.suites,
     BlockCiphers.Rijndael.Tests.suites full,
