@@ -11,6 +11,8 @@ namespace Wychelean.Signatures.SLHDSA
 
 open Wychelean.Hashes Wychelean.MACs.HMAC
 
+abbrev Block (p : ParameterSet) := ByteVec (n p)
+
 /-- §11.2, leftmost bytes. -/
 def trunc {l : Nat} (n : Nat) (x : ByteVec l) (h : n ≤ l) : ByteVec n :=
   (x.take n).cast (Nat.min_eq_left h)
