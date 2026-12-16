@@ -12,7 +12,7 @@ theorem fors_correct (p : ParameterSet) (md : ByteVec (mdLen p)) (SK_seed PK_see
     fors_pkFromSig p (fors_sign p md SK_seed PK_seed idx_tree idx_leaf) md PK_seed idx_tree idx_leaf =
       forsCompress p PK_seed idx_tree idx_leaf
         (Vector.ofFn fun i => fors_node p SK_seed i.val (a p) PK_seed idx_tree idx_leaf) := by
-  unfold fors_pkFromSig fors_sign
+  simp only [fors_pkFromSig, fors_sign, List.forIn_pure_yield_eq_foldl, pure_bind, Id.run_pure, fill_eq_ofFn]
   apply congrArg (forsCompress p PK_seed idx_tree idx_leaf)
   apply Vector.ext
   intro i hi

@@ -29,10 +29,13 @@ def xmss_node (p : ParameterSet) (SK_seed : Block p) (i z : Nat) (PK_seed : Bloc
 
 /-! ## Algorithm 10 - xmss_sign(M, SK.seed, idx, PK.seed, ADRS) -/
 def xmss_sign (p : ParameterSet) (M SK_seed : Block p) (idx : Nat) (PK_seed : Block p)
-    (ADRS : TreeAddress) : XmssSig p :=
-  let auth := Merkle.auth (xmssLeaf p SK_seed PK_seed ADRS) (xmssJoin p PK_seed ADRS) idx (h' p)  -- Alg. 10, steps 1–4
-  let sig := wots_sign p M SK_seed PK_seed ADRS idx.toUInt32                                      -- Alg. 10, steps 5–7
-  ⟨sig, auth⟩                                                                                     -- Alg. 10, step 8
+    (ADRS : TreeAddress) : XmssSig p := Id.run do
+  let mut AUTH := Vector.replicate (h' p) (Vector.replicate (n p) (0 : Byte))
+  for j in List.finRange (h' p) do                                 -- Alg. 10, step 1
+    let k := Merkle.sibling (idx / 2 ^ j.val)                      -- Alg. 10, step 2
+    AUTH := AUTH.set j (xmss_node p SK_seed k j.val PK_seed ADRS)  -- Alg. 10, step 3
+  let sig := wots_sign p M SK_seed PK_seed ADRS idx.toUInt32       -- Alg. 10, steps 5–7
+  return ⟨sig, AUTH⟩                                               -- Alg. 10, steps 8–9
 
 /-! ## Algorithm 11 - xmss_pkFromSig(idx, SIG_XMSS, M, PK.seed, ADRS) -/
 def xmss_pkFromSig (p : ParameterSet) (idx : Nat) (SIG_XMSS : XmssSig p) (M PK_seed : Block p)

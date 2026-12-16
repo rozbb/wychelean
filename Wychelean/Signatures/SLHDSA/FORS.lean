@@ -48,13 +48,19 @@ def forsIndices (p : ParameterSet) (md : ByteVec (mdLen p)) : Vector Nat (k p) :
 
 /-! ## Algorithm 16 - fors_sign(md, SK.seed, PK.seed, ADRS) -/
 def fors_sign (p : ParameterSet) (md : ByteVec (mdLen p)) (SK_seed PK_seed : Block p)
-    (idx_tree : UInt64) (idx_leaf : UInt32) : ForsSig p :=
-  let indices := forsIndices p md                                                -- Alg. 16, step 2
-  let sk := fun (i : Nat) => fors_skGen p SK_seed PK_seed idx_tree idx_leaf i.toUInt32
-  let leaf := fun i => forsLeaf p PK_seed idx_tree idx_leaf i (sk i)
-  Vector.ofFn fun i =>                                                           -- Alg. 16, step 3
+    (idx_tree : UInt64) (idx_leaf : UInt32) : ForsSig p := Id.run do
+  let zero := Vector.replicate (n p) (0 : Byte)
+  let mut SIG_FORS : ForsSig p := Vector.replicate (k p) ⟨zero, Vector.replicate (a p) zero⟩  -- Alg. 16, step 1
+  let indices := forsIndices p md                                                             -- Alg. 16, step 2
+  for i in List.finRange (k p) do                                                             -- Alg. 16, step 3
     let idx := indices[i.val]
-    ⟨sk idx, Merkle.auth leaf (forsJoin p PK_seed idx_tree idx_leaf) idx (a p)⟩  -- Alg. 16, steps 4–9
+    let sk := fors_skGen p SK_seed PK_seed idx_tree idx_leaf idx.toUInt32                     -- Alg. 16, step 4
+    let mut AUTH := Vector.replicate (a p) zero
+    for j in List.finRange (a p) do                                                           -- Alg. 16, step 5
+      let s := Merkle.sibling (idx / 2 ^ j.val)                                               -- Alg. 16, step 6
+      AUTH := AUTH.set j (fors_node p SK_seed s j.val PK_seed idx_tree idx_leaf)              -- Alg. 16, step 7
+    SIG_FORS := SIG_FORS.set i ⟨sk, AUTH⟩                                                     -- Alg. 16, step 9
+  return SIG_FORS                                                                             -- Alg. 16, step 11
 
 def forsCompress (p : ParameterSet) (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32)
     (roots : Vector (Block p) (k p)) : Block p :=
@@ -62,11 +68,16 @@ def forsCompress (p : ParameterSet) (PK_seed : Block p) (idx_tree : UInt64) (idx
 
 /-! ## Algorithm 17 - fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS) -/
 def fors_pkFromSig (p : ParameterSet) (SIG_FORS : ForsSig p) (md : ByteVec (mdLen p))
-    (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32) : Block p :=
-  let indices := forsIndices p md                                                               -- Alg. 17, step 1
-  forsCompress p PK_seed idx_tree idx_leaf <| Vector.ofFn fun i =>                              -- Alg. 17, step 2
+    (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32) : Block p := Id.run do
+  let indices := forsIndices p md                                                           -- Alg. 17, step 1
+  let mut roots := Vector.replicate (k p) (Vector.replicate (n p) (0 : Byte))
+  for i in List.finRange (k p) do                                                           -- Alg. 17, step 2
+    let sk := SIG_FORS[i.val].secret                                                        -- Alg. 17, step 3
     let idx := indices[i.val]
-    let start := forsLeaf p PK_seed idx_tree idx_leaf idx SIG_FORS[i.val].secret                -- Alg. 17, steps 3–6
-    Merkle.recover (forsJoin p PK_seed idx_tree idx_leaf) idx start (a p) SIG_FORS[i.val].auth  -- Alg. 17, steps 7–19
+    let start := forsLeaf p PK_seed idx_tree idx_leaf idx sk                                -- Alg. 17, steps 4–6
+    let AUTH := SIG_FORS[i.val].auth                                                        -- Alg. 17, step 7
+    let root := Merkle.recover (forsJoin p PK_seed idx_tree idx_leaf) idx start (a p) AUTH  -- Alg. 17, steps 8–18
+    roots := roots.set i root                                                               -- Alg. 17, step 19
+  return forsCompress p PK_seed idx_tree idx_leaf roots                                     -- Alg. 17, steps 21–25
 
 end Wychelean.Signatures.SLHDSA

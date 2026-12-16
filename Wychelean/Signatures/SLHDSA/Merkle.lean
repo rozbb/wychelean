@@ -15,18 +15,17 @@ def node : Nat → Nat → α
 
 def sibling (i : Nat) := if i % 2 = 0 then i + 1 else i - 1
 
-/-- Algorithms 10 and 16, siblings from leaf to root. -/
-def auth (idx : Nat) : (z : Nat) → Vector α z
-  | 0 => #v[]
-  | z + 1 => (auth idx z).push (node leaf join z (sibling (idx / 2 ^ z)))
-
-/-- Algorithms 11 and 17, fold an authentication path from the leaf up. -/
-def recover (idx : Nat) (start : α) : (z : Nat) → Vector α z → α
-  | 0, _ => start
-  | z + 1, path =>
-    let child := recover idx start z path.pop
-    let i := idx / 2 ^ z                                  -- Algs. 11 and 17, step 10
-    if i % 2 = 0 then join (z + 1) (i / 2) child path[z]  -- Algs. 11 and 17, steps 11–12
-    else join (z + 1) (i / 2) path[z] child               -- Algs. 11 and 17, steps 14–15
+/-- Algorithms 11 and 17 share steps 8–18. -/
+def recover (idx : Nat) (start : α) (z : Nat) (AUTH : Vector α z) : α := Id.run do
+  let mut current := start
+  for k in List.finRange z do                          -- Algs. 11 and 17, step 8
+    let height := k.val + 1                            -- Algs. 11 and 17, step 9
+    let i := idx / 2 ^ k.val
+    let parent := if i % 2 = 0 then                    -- Algs. 11 and 17, step 10
+        join height (i / 2) current AUTH[k.val]        -- Algs. 11 and 17, steps 11–12
+      else
+        join height ((i - 1) / 2) AUTH[k.val] current  -- Algs. 11 and 17, steps 14–15
+    current := parent                                  -- Algs. 11 and 17, step 17
+  return current
 
 end Wychelean.Signatures.SLHDSA.Merkle
