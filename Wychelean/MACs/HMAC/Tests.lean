@@ -22,17 +22,20 @@ example : atBoundary sha3_256 (2 ^ 133 - 136) := by decide
 example : atBoundary sha3_384 (2 ^ 101 - 104) := by decide
 example : atBoundary sha3_512 (2 ^ 69 - 72) := by decide
 
+example : sha256.ValidKey (2 ^ 61 - 1) ∧ ¬ sha256.ValidKey (2 ^ 61) := by decide
+example : sha512.ValidKey (2 ^ 125 - 1) ∧ ¬ sha512.ValidKey (2 ^ 125) := by decide
+
 private def evaluate (H : Hash) [DecidablePred H.Valid] {k n : Nat}
     (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec H.L) := do
-  if hk : k > H.B → H.Valid k then
+  if hk : H.ValidKey k then
     if hm : H.ValidText n then
       return hmac H key msg hk hm
-    else throw (IO.userError "HMAC inner input too long")
+    else throw (IO.userError "HMAC message too long")
   else throw (IO.userError "HMAC key too long")
 
+/-- NIST sample key bytes 00, 01, … -/
 private def key (n : Nat) : ByteVec n := Vector.ofFn fun i => i.val.toUInt8
 
-/-- NIST SHA-3 samples 1–4 use increasing key bytes starting at zero. -/
 private def nistSHA3 (H : Hash) [DecidablePred H.Valid]
     (short equal long : ByteVec H.L) (truncated : ByteVec (H.L / 2)) : IO (List Test) := do
   let name := s!"SHA3-{8 * H.L}"
@@ -81,15 +84,14 @@ private def nist : Suite where
     ]
     return sha2 ++ (← sha3.mapM id).flatten
 
-/-- RFC 4231 §4. Only case 5 truncates both tags to their leftmost 128 bits. -/
-private def rfcCase {k n : Nat} (i : Nat) (key : ByteVec k) (msg : ByteVec n)
-    (tag256 : ByteVec (if i = 5 then 16 else 32))
-    (tag512 : ByteVec (if i = 5 then 16 else 64)) : IO (List Test) := do
-  let mac256 ← evaluate sha256 key msg
-  let mac512 ← evaluate sha512 key msg
+/-- RFC 4231 §4. Case 5 truncates to 128 bits. -/
+private def rfcCase {k n t u : Nat} (i : Nat) (key : ByteVec k) (msg : ByteVec n)
+    (tag256 : ByteVec t) (tag512 : ByteVec u) : IO (List Test) := do
+  let actual {l : Nat} (mac : ByteVec l) :=
+    if i = 5 then toHex (mac.take 16) else toHex mac
   return [
-    check s!"Case {i} SHA-256" (toHex tag256) (toHex (mac256.take tag256.size)),
-    check s!"Case {i} SHA-512" (toHex tag512) (toHex (mac512.take tag512.size))
+    check s!"Case {i} SHA-256" (toHex tag256) (actual (← evaluate sha256 key msg)),
+    check s!"Case {i} SHA-512" (toHex tag512) (actual (← evaluate sha512 key msg))
   ]
 
 private def rfc4231 : Suite where
@@ -136,7 +138,7 @@ private def MacCase.ofJson (j : Lean.Json) : Except String MacCase := do
   return { key := ← getHexBytes j "key", msg := ← getHexBytes j "msg",
            tag := ← getHexBytes j "tag" }
 
-/-- These Wycheproof groups keep a whole number of leading bytes (FIPS 198-1 §5). -/
+/-- Wycheproof tags use the leftmost `tagSize / 8` bytes (FIPS 198-1 §5). -/
 private def wycheproof (H : Hash) [DecidablePred H.Valid] (alg : String) (count : Nat) : Suite where
   name := s!"HMAC-{alg} Wycheproof"
   verbose := false

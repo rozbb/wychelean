@@ -18,11 +18,13 @@ length restriction in bytes. -/
 structure Hash where
   B : Nat
   L : Nat
-  positive : 0 < L
   fits : L ≤ B
   Valid : Nat → Prop
   outerValid : Valid (B + L)
   hash : {n : Nat} → ByteVec n → Valid n → ByteVec L
+
+/-- FIPS 198-1 §4, step 2. Only oversized keys are hashed. -/
+abbrev Hash.ValidKey (H : Hash) (k : Nat) : Prop := k > H.B → H.Valid k
 
 /-- FIPS 198-1 §2.3 message bound and the inner hash input constraint. -/
 abbrev Hash.ValidText (H : Hash) (n : Nat) : Prop :=
@@ -33,14 +35,14 @@ def zeroPad {n B : Nat} (x : ByteVec n) (h : n ≤ B) : ByteVec B :=
   (x ++ Vector.replicate (B - n) (0 : Byte)).cast (Nat.add_sub_of_le h)
 
 /-- FIPS 198-1 §4, steps 1–3. -/
-def normalizeKey (H : Hash) {k : Nat} (K : ByteVec k) (hk : k > H.B → H.Valid k) : ByteVec H.B :=
+def normalizeKey (H : Hash) {k : Nat} (K : ByteVec k) (hk : H.ValidKey k) : ByteVec H.B :=
   if h : k = H.B then K.cast h                                      -- Step 1
   else if h' : k > H.B then zeroPad (H.hash K (hk h')) H.fits       -- Step 2
   else zeroPad K (by omega)                                         -- Step 3
 
 /-- FIPS 198-1 §4. Return the full L-byte MAC. -/
 def hmac (H : Hash) {k n : Nat} (K : ByteVec k) (text : ByteVec n)
-    (hk : k > H.B → H.Valid k) (ht : H.ValidText n) : ByteVec H.L :=
+    (hk : H.ValidKey k) (ht : H.ValidText n) : ByteVec H.L :=
   let K₀ := normalizeKey H K hk                                     -- Steps 1–3
   let innerKey := K₀.map (· ^^^ 0x36)                               -- Step 4 (ipad)
   let innerInput := innerKey ++ text                                -- Step 5

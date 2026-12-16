@@ -16,7 +16,6 @@ open Wychelean.Hashes
 abbrev sha256 : Hash where
   B := SHA256.blockBits / 8
   L := SHA256.digestBytes
-  positive := by decide
   fits := by decide
   Valid n := 8 * n < 2 ^ SHA256.lengthBits
   outerValid := by decide
@@ -25,7 +24,6 @@ abbrev sha256 : Hash where
 abbrev sha512 : Hash where
   B := SHA512.blockBits / 8
   L := SHA512.digestBytes
-  positive := by decide
   fits := by decide
   Valid n := 8 * n < 2 ^ SHA512.lengthBits
   outerValid := by decide
@@ -33,18 +31,17 @@ abbrev sha512 : Hash where
 
 /-- For SHA-3, B is the sponge rate in bytes (FIPS 202 §7, Table 3). -/
 abbrev Internal.ofSHA3 {L : Nat} (f : {n : Nat} → ByteVec n → ByteVec L)
-    (positive : 0 < L) (fits : L ≤ 200 - 2 * L) : Hash where
-  B := 200 - 2 * L
+    (fits : L ≤ SHA3.Internal.b / 8 - 2 * L) : Hash where
+  B := SHA3.Internal.b / 8 - 2 * L
   L := L
-  positive := positive
   fits := fits
   Valid _ := True
   outerValid := trivial
   hash x _ := f x
 
-abbrev sha3_224 := Internal.ofSHA3 SHA3.sha3_224 (by decide) (by decide)
-abbrev sha3_256 := Internal.ofSHA3 SHA3.sha3_256 (by decide) (by decide)
-abbrev sha3_384 := Internal.ofSHA3 SHA3.sha3_384 (by decide) (by decide)
-abbrev sha3_512 := Internal.ofSHA3 SHA3.sha3_512 (by decide) (by decide)
+abbrev sha3_224 := Internal.ofSHA3 SHA3.sha3_224 (by decide)
+abbrev sha3_256 := Internal.ofSHA3 SHA3.sha3_256 (by decide)
+abbrev sha3_384 := Internal.ofSHA3 SHA3.sha3_384 (by decide)
+abbrev sha3_512 := Internal.ofSHA3 SHA3.sha3_512 (by decide)
 
 end Wychelean.MACs.HMAC
