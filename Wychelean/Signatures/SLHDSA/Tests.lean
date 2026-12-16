@@ -36,9 +36,12 @@ private def checkCase (full : Bool) (v : ACVP.Case) : Except String (List Test) 
       check s!"{name} FORS secrets" (sig.fors.map (·.secret)).flatten secrets.flatten,
       check s!"{name} AUTH[0]" sig.fors[0].auth[0] (node sibling 0),
       check s!"{name} AUTH[1]" sig.fors[0].auth[1] (node parent 1)]
-    if full then
+    if full || v.id == 4 then
       tests := check s!"{name} verify" true (slh_verify_internal p msg sig v.sk.pk hv.digest) :: tests
-      if v.id == 4 then
+    if v.id == 4 then
+      let changed := { sig with R := sig.R.map (· ^^^ 1) }
+      tests := check s!"{name} modified R" false (slh_verify_internal p msg changed v.sk.pk hv.digest) :: tests
+      if full then
         let keys := slh_keygen_internal p v.sk.seed v.sk.prf seed
         let actual := slh_sign_internal p msg keys.1 v.addrnd hv
         tests := check s!"{name} keygen" v.sk.pk.root keys.2.root ::

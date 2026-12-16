@@ -10,7 +10,8 @@ The 72 groups cover all 12 parameter sets and both signing modes.
 There are 168 internal, 168 pure and 288 pre-hash cases.
 
 * `lake test -- --only SLH-DSA` checks the randomizer, all FORS secrets and the first
-  two authentication nodes in the first FORS tree for each signature.
+  two authentication nodes in the first FORS tree for each signature. For case 4 it also
+  verifies the signature and checks that changing R causes rejection.
 * `lake test -- --full --only SLH-DSA` also verifies all 624 signatures and regenerates
   the public root and complete signature for case 4 (SLH-DSA-SHA2-128f).
 
