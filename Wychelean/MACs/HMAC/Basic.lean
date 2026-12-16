@@ -24,9 +24,7 @@ structure Hash where
   outerValid : Valid (B + L)
   hash : {n : Nat} → ByteVec n → Valid n → ByteVec L
 
-/-- FIPS 198-1 §2.3 bounds the message by `8 * n < 2 ^ B - 8 * B` for `n` bytes.
-For SHA-2 this coincides with the inner hash input bound. It also applies to HMAC
-with SHA-3, even though SHA-3 itself accepts arbitrary input lengths. -/
+/-- FIPS 198-1 §2.3 message bound and the inner hash input constraint. -/
 abbrev Hash.ValidText (H : Hash) (n : Nat) : Prop :=
   8 * (H.B + n) < 2 ^ H.B ∧ H.Valid (H.B + n)
 
