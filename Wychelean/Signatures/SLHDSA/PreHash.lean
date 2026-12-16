@@ -2,7 +2,7 @@ module
 
 public import Wychelean.Signatures.SLHDSA.Scheme
 
-/-! FIPS 205 §§10.2.2 and 10.3.2, HashSLH-DSA. -/
+/-! FIPS 205 §§10.2.2 and 10.3, HashSLH-DSA. -/
 
 @[expose] public section
 
@@ -76,7 +76,7 @@ def digest {l : Nat} (M : ByteVec l) : (ph : PreHash) → ph.Valid l → ByteVec
   | .shake128, _ => SHA3.shake128 M 32
   | .shake256, _ => SHA3.shake256 M 64
 
-/-- Algorithm 23, step 24. -/
+/-- Algorithm 23, step 24 and Algorithm 25, step 20. -/
 def message {l c : Nat} (ph : PreHash) (M : ByteVec l) (ctx : ByteVec c)
     (_hc : c ≤ 255) (hv : ph.Valid l) : ByteVec (2 + c + 11 + ph.outLen) :=
   let oid : ByteVec 11 := #v[6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 2, ph.arc]
@@ -95,12 +95,12 @@ end PreHash
 def hash_slh_sign (p : ParameterSet) {l c : Nat} (M : ByteVec l) (ctx : ByteVec c)
     (ph : PreHash) (sk : SecretKey p) (addrnd : Option (Block p)) (hc : c ≤ 255)
     (hv : ph.Valid l) : Signature p :=
-  slh_sign_internal p (ph.message M ctx hc hv) sk addrnd (ph.validMessage p hc)
+  slh_sign_internal p (ph.message M ctx hc hv) sk addrnd (ph.validMessage p hc)       -- Alg. 23, steps 24–26
 
 /-! ## Algorithm 25 - hash_slh_verify(M, SIG, ctx, PH, PK) -/
 def hash_slh_verify (p : ParameterSet) {l c : Nat} (M : ByteVec l) (sig : Signature p)
     (ctx : ByteVec c) (ph : PreHash) (pk : PublicKey p) (hc : c ≤ 255)
     (hv : ph.Valid l) : Bool :=
-  slh_verify_internal p (ph.message M ctx hc hv) sig pk (ph.validMessage p hc).digest
+  slh_verify_internal p (ph.message M ctx hc hv) sig pk (ph.validMessage p hc).digest  -- Alg. 25, steps 20–21
 
 end Wychelean.Signatures.SLHDSA

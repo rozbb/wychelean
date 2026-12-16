@@ -25,8 +25,8 @@ def recover (idx : Nat) (start : α) : (z : Nat) → Vector α z → α
   | 0, _ => start
   | z + 1, path =>
     let child := recover idx start z path.pop
-    let i := idx / 2 ^ z
-    if i % 2 = 0 then join (z + 1) (i / 2) child path[z]
-    else join (z + 1) (i / 2) path[z] child
+    let i := idx / 2 ^ z                                  -- Algs. 11 and 17, step 10
+    if i % 2 = 0 then join (z + 1) (i / 2) child path[z]  -- Algs. 11 and 17, steps 11–12
+    else join (z + 1) (i / 2) path[z] child               -- Algs. 11 and 17, steps 14–15
 
 end Wychelean.Signatures.SLHDSA.Merkle

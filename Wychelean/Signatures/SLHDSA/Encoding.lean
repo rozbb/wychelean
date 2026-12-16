@@ -41,8 +41,8 @@ def Signature.toBytes {p : ParameterSet} (sig : Signature p) : ByteVec (sigLen p
 
 def Signature.ofBytes (p : ParameterSet) (bytes : ByteVec (sigLen p)) : Signature p :=
   let blocks := chunks (sigBlocks p) (n p) (bytes.cast (sigSize p).symm)
-  let (front, ht) := split blocks (1 + forsBlocks p) (htBlocks p)
-  let (r, fors) := split front 1 (forsBlocks p)
+  let (front, ht) := split blocks (1 + forsBlocks p) (htBlocks p)      -- Alg. 20, step 7
+  let (r, fors) := split front 1 (forsBlocks p)                        -- Alg. 20, steps 5–6
   let trees := chunks (k p) (1 + a p) fors
   let layers := chunks (d p) (len p + h' p) ht
   ⟨r[0], trees.map (fun xs =>

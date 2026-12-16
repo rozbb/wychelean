@@ -52,12 +52,12 @@ def slh_sign_internal (p : ParameterSet) {l : Nat} (M : ByteVec l) (sk : SecretK
 /-! ## Algorithm 20 - slh_verify_internal(M, SIG, PK) -/
 def slh_verify_internal (p : ParameterSet) {l : Nat} (M : ByteVec l) (sig : Signature p)
     (pk : PublicKey p) (valid : p.ValidDigestInput l) : Bool :=
-  let digest := Hmsg p sig.R pk.seed pk.root M valid
-  let pos := splitDigest p digest
-  let forsPk := fors_pkFromSig p sig.fors pos.md pk.seed pos.tree pos.leaf
-  ht_verify p forsPk sig.ht pk.seed pos.tree.toNat pos.leaf.toNat pk.root
+  let digest := Hmsg p sig.R pk.seed pk.root M valid                         -- Alg. 20, step 8
+  let pos := splitDigest p digest                                            -- Alg. 20, steps 9–13
+  let forsPk := fors_pkFromSig p sig.fors pos.md pk.seed pos.tree pos.leaf   -- Alg. 20, step 17
+  ht_verify p forsPk sig.ht pk.seed pos.tree.toNat pos.leaf.toNat pk.root    -- Alg. 20, step 18
 
-/-- Algorithms 22 and 24, pure SLH-DSA domain separation. -/
+/-- Algorithm 22, step 8 and Algorithm 24, step 4. -/
 def pureMessage {l c : Nat} (M : ByteVec l) (ctx : ByteVec c) (_hc : c ≤ 255) :
     ByteVec (2 + c + l) :=
   #v[0, c.toUInt8] ++ ctx ++ M
@@ -66,12 +66,12 @@ def pureMessage {l c : Nat} (M : ByteVec l) (ctx : ByteVec c) (_hc : c ≤ 255) 
 def slh_sign (p : ParameterSet) {l c : Nat} (M : ByteVec l) (ctx : ByteVec c)
     (sk : SecretKey p) (addrnd : Option (Block p)) (hc : c ≤ 255)
     (valid : p.ValidPRFInput (2 + c + l)) : Signature p :=
-  slh_sign_internal p (pureMessage M ctx hc) sk addrnd valid
+  slh_sign_internal p (pureMessage M ctx hc) sk addrnd valid          -- Alg. 22, steps 8–10
 
 /-! ## Algorithm 24 - slh_verify(M, SIG, ctx, PK) -/
 def slh_verify (p : ParameterSet) {l c : Nat} (M : ByteVec l) (sig : Signature p)
     (ctx : ByteVec c) (pk : PublicKey p) (hc : c ≤ 255)
     (valid : p.ValidDigestInput (2 + c + l)) : Bool :=
-  slh_verify_internal p (pureMessage M ctx hc) sig pk valid
+  slh_verify_internal p (pureMessage M ctx hc) sig pk valid           -- Alg. 24, steps 4–5
 
 end Wychelean.Signatures.SLHDSA
