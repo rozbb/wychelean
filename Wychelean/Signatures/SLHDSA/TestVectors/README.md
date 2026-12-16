@@ -1,26 +1,22 @@
 # SLH-DSA Test Vectors
 
-The NIST ACVP [SLH-DSA-sigGen-FIPS205 samples](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/SLH-DSA-sigGen-FIPS205)
-(vsId 53) supply the shortest message in each internal signing group, taking the first on ties.
-This covers deterministic and randomized signing for all 12 parameter sets.
-Cases 143, 429 and 435 add multi-block messages for SHAKE256, SHA-256 and SHA-512.
+Unmodified [NIST ACVP SLH-DSA-sigGen-FIPS205](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/SLH-DSA-sigGen-FIPS205)
+sample files (vsId 53), with SHA-256 checksums.
 
-## ACVP fields in `messages.json`
+* [`prompt.json`](https://github.com/usnistgov/ACVP-Server/blob/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/SLH-DSA-sigGen-FIPS205/prompt.json "sha256sum: b261941fdb250fa3f8613a1109b344d40fc96907afc327b0517780b387d4ed8a")
+* [`expectedResults.json`](https://github.com/usnistgov/ACVP-Server/blob/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files/SLH-DSA-sigGen-FIPS205/expectedResults.json "sha256sum: 4e0954ddcb751fd081ac46dcf96333cffb628ac6d1fcf1302804cd685b5cdeaf")
 
-Match each prompt to its signature by `tcId`. Split the secret key into `skSeed`, `skPrf`,
-`pkSeed` and `pkRoot`. For deterministic signing `optRand` is `pkSeed`, otherwise it is
-`additionalRandomness`.
+The 72 groups cover all 12 parameter sets and both signing modes.
+There are 168 internal, 168 pure and 288 pre-hash cases.
 
-`sigBytes` is the signature length. Number the signature's n-byte blocks from zero
-(FIPS 205, Algorithms 16 and 19).
-
-* `R` is block 0.
-* `secrets` concatenates blocks `1 + i(a + 1)` for `0 ≤ i < k`.
-* `auth0` and `auth1` are blocks 2 and 3 of the signature.
+* `lake test -- --only SLH-DSA` checks the randomizer, all FORS secrets and the first
+  two authentication nodes in the first FORS tree for each signature.
+* `lake test -- --full --only SLH-DSA` also verifies all 624 signatures and regenerates
+  the public root and complete signature for case 4 (SLH-DSA-SHA2-128f).
 
 ## Regression values
 
-The remaining fields were computed separately using FIPS 205 §11.
+`regression.json` contains separate FIPS 205 §11 calculations for 27 internal cases keyed by `tcId`.
 `digest` is `H_msg(R, pkSeed, pkRoot, message)` and `emptyR` is `PRF_msg(skPrf, optRand, ε)`.
 The address tests use `pkSeed`, layer 1 and tree `0x8102030405060708`.
 In each multi-block input to T, block i consists of n copies of byte i, starting at zero.
@@ -32,10 +28,3 @@ In each multi-block input to T, block i consists of n copies of byte i, starting
 | `h` | TREE | 0, 1, 2 | `R ‖ pkRoot` |
 | `t` | WOTS_PK | 2, 0, 0 | `len` blocks |
 | `roots` | FORS_ROOTS | 2, 0, 0 | `k` blocks |
-
-## SHA-256 checksums of the ACVP files
-
-```
-b261941fdb250fa3f8613a1109b344d40fc96907afc327b0517780b387d4ed8a  prompt.json
-4e0954ddcb751fd081ac46dcf96333cffb628ac6d1fcf1302804cd685b5cdeaf  expectedResults.json
-```
