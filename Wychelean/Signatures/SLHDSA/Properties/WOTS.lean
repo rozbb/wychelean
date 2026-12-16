@@ -1,6 +1,7 @@
 module
 
 public import Wychelean.Signatures.SLHDSA.WOTS
+public import Wychelean.Signatures.SLHDSA.Properties.Loops
 
 public section
 
@@ -8,17 +9,17 @@ namespace Wychelean.Signatures.SLHDSA
 
 theorem chain_add (p : ParameterSet) (X PK_seed : Block p) (ADRS : TreeAddress)
     (kp c : UInt32) (i s : Nat) :
-    chain p (chain p X 0 PK_seed ADRS kp c i) i PK_seed ADRS kp c s =
-    chain p X 0 PK_seed ADRS kp c (i + s) := by
-  induction s with
-  | zero => rfl
-  | succ s ih => simp only [chain, ih, Nat.zero_add]; rfl
+    chain p (chain p X 0 i PK_seed ADRS kp c) i s PK_seed ADRS kp c =
+    chain p X 0 (i + s) PK_seed ADRS kp c := by
+  simp only [chain, List.forIn_pure_yield_eq_foldl, pure_bind, Id.run_pure]
+  rw [← List.range'_append, List.foldl_append, Nat.one_mul, Nat.zero_add]
 
 theorem wots_correct (p : ParameterSet) (M SK_seed PK_seed : Block p)
     (ADRS : TreeAddress) (kp : UInt32) :
     wots_pkFromSig p (wots_sign p M SK_seed PK_seed ADRS kp) M PK_seed ADRS kp =
       wots_pkGen p SK_seed PK_seed ADRS kp := by
-  unfold wots_pkFromSig wots_sign wots_pkGen
+  simp only [wots_pkFromSig, wots_sign, wots_pkGen, List.forIn_pure_yield_eq_foldl,
+    pure_bind, Id.run_pure, fill_eq_ofFn]
   apply congrArg (wotsCompress p PK_seed ADRS kp)
   apply Vector.ext
   intro i hi
