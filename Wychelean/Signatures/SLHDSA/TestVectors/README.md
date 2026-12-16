@@ -17,14 +17,14 @@ There are 168 internal, 168 pure and 288 pre-hash cases.
 ## Regression values
 
 `regression.json` contains separate FIPS 205 §11 calculations for 27 internal cases keyed by `tcId`.
-`digest` is `H_msg(R, pkSeed, pkRoot, message)` and `emptyR` is `PRF_msg(skPrf, optRand, ε)`.
-The address tests use `pkSeed`, layer 1 and tree `0x8102030405060708`.
+`digest` is `H_msg(R, PK.seed, PK.root, message)` and `emptyR` is `PRF_msg(SK.prf, opt_rand, ε)`.
+The address tests use `PK.seed`, layer 1 and tree `0x8102030405060708`.
 In each multi-block input to T, block i consists of n copies of byte i, starting at zero.
 
 | Field | Type | Last three words | Input |
 | --- | --- | --- | --- |
-| `prf` | WOTS_PRF | 2, 3, 0 | `skPrf` |
+| `prf` | WOTS_PRF | 2, 3, 0 | `SK.prf` |
 | `f` | WOTS_HASH | 2, 3, 4 | `R` |
-| `h` | TREE | 0, 1, 2 | `R ‖ pkRoot` |
+| `h` | TREE | 0, 1, 2 | `R ‖ PK.root` |
 | `t` | WOTS_PK | 2, 0, 0 | `len` blocks |
 | `roots` | FORS_ROOTS | 2, 0, 0 | `k` blocks |

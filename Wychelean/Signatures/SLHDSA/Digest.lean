@@ -23,17 +23,17 @@ theorem indexWidths (p : ParameterSet) : treeBits p ≤ 64 ∧ h' p ≤ 32 := by
 
 structure Digest (p : ParameterSet) where
   md : ByteVec (mdLen p)
-  tree : UInt64
-  leaf : UInt32
+  idx_tree : UInt64
+  idx_leaf : UInt32
 
 /-! ## Algorithm 19 - Digest parsing (steps 6–10) -/
 def splitDigest (p : ParameterSet) (digest : ByteVec (m p)) : Digest p :=
   have := digestSize p
-  let md := trunc (mdLen p) digest (by omega)                       -- Alg. 19, step 6
-  let tree := digest.extract (mdLen p) (mdLen p + treeLen p)        -- Alg. 19, step 7
-  let leaf := digest.extract (mdLen p + treeLen p) (m p)            -- Alg. 19, step 8
-  let idxTree := (BitVec.ofBytesBE tree).toNat % 2 ^ treeBits p     -- Alg. 19, step 9
-  let idxLeaf := (BitVec.ofBytesBE leaf).toNat % 2 ^ h' p           -- Alg. 19, step 10
-  ⟨md, idxTree.toUInt64, idxLeaf.toUInt32⟩
+  let md := trunc (mdLen p) digest (by omega)                             -- Alg. 19, step 6
+  let tmp_idx_tree := digest.extract (mdLen p) (mdLen p + treeLen p)      -- Alg. 19, step 7
+  let tmp_idx_leaf := digest.extract (mdLen p + treeLen p) (m p)          -- Alg. 19, step 8
+  let idx_tree := (BitVec.ofBytesBE tmp_idx_tree).toNat % 2 ^ treeBits p  -- Alg. 19, step 9
+  let idx_leaf := (BitVec.ofBytesBE tmp_idx_leaf).toNat % 2 ^ h' p        -- Alg. 19, step 10
+  ⟨md, idx_tree.toUInt64, idx_leaf.toUInt32⟩
 
 end Wychelean.Signatures.SLHDSA

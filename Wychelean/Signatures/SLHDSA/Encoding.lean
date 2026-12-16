@@ -9,6 +9,8 @@ public import Wychelean.Utils.Bits
 
 namespace Wychelean.Signatures.SLHDSA
 
+open scoped Wychelean.Notations
+
 namespace Internal
 
 def chunks {α : Type} (rows cols : Nat) (xs : Vector α (rows * cols)) :
@@ -35,14 +37,14 @@ end Internal
 open Internal
 
 def Signature.toBytes {p : ParameterSet} (sig : Signature p) : ByteVec (sigLen p) :=
-  let fors := (sig.fors.map fun s => #v[s.secret] ++ s.auth).flatten
-  let ht := (sig.ht.map fun s => s.wots ++ s.auth).flatten
-  (#v[sig.R] ++ fors ++ ht).flatten.cast (sigSize p)
+  let fors := (sig.fors.map fun s => #v[s.secret] ‖ s.auth).flatten
+  let ht := (sig.ht.map fun s => s.wots ‖ s.auth).flatten
+  (#v[sig.R] ‖ fors ‖ ht).flatten.cast (sigSize p)
 
 def Signature.ofBytes (p : ParameterSet) (bytes : ByteVec (sigLen p)) : Signature p :=
   let blocks := chunks (sigBlocks p) (n p) (bytes.cast (sigSize p).symm)
-  let (front, ht) := split blocks (1 + forsBlocks p) (htBlocks p)      -- Alg. 20, step 7
-  let (r, fors) := split front 1 (forsBlocks p)                        -- Alg. 20, steps 5–6
+  let (front, ht) := split blocks (1 + forsBlocks p) (htBlocks p)  -- Alg. 20, step 7
+  let (r, fors) := split front 1 (forsBlocks p)                    -- Alg. 20, steps 5–6
   let trees := chunks (k p) (1 + a p) fors
   let layers := chunks (d p) (len p + h' p) ht
   ⟨r[0], trees.map (fun xs =>

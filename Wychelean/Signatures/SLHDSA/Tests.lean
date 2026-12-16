@@ -20,22 +20,22 @@ private def checkCase (full : Bool) (v : ACVP.Case) : Except String (List Test) 
   let seed := v.sk.pk.seed
   let sig := Signature.ofBytes p v.signature
   if hv : p.ValidPRFInput msg.size then
-    let r := PRFmsg p v.sk.prf (v.addrnd.getD seed) msg hv
-    let digest := Hmsg p sig.R seed v.sk.pk.root msg hv.digest
+    let r := PRF_msg p v.sk.prf (v.addrnd.getD seed) msg hv
+    let digest := H_msg p sig.R seed v.sk.pk.root msg hv.digest
     let pos := splitDigest p digest
     let indices := forsIndices p pos.md
-    let secret := fun (i : Nat) => fors_skGen p v.sk.seed seed pos.tree pos.leaf i.toUInt32
+    let secret := fun (i : Nat) => fors_skGen p v.sk.seed seed pos.idx_tree pos.idx_leaf i.toUInt32
     let secrets := indices.map secret
     have hk : 0 < k p := by have := k_bounds p; omega
     have ha := authLen p
     let sibling := Merkle.sibling indices[0]
     let parent := Merkle.sibling (indices[0] / 2)
-    let node := fors_node p v.sk.seed seed pos.tree pos.leaf
+    let node := fun i z => fors_node p v.sk.seed i z seed pos.idx_tree pos.idx_leaf
     let mut tests := [
-      check s!"{name} PRFmsg" sig.R r,
+      check s!"{name} PRF_msg" sig.R r,
       check s!"{name} FORS secrets" (sig.fors.map (·.secret)).flatten secrets.flatten,
-      check s!"{name} AUTH[0]" sig.fors[0].auth[0] (node 0 sibling),
-      check s!"{name} AUTH[1]" sig.fors[0].auth[1] (node 1 parent)]
+      check s!"{name} AUTH[0]" sig.fors[0].auth[0] (node sibling 0),
+      check s!"{name} AUTH[1]" sig.fors[0].auth[1] (node parent 1)]
     if full then
       tests := check s!"{name} verify" true (slh_verify_internal p msg sig v.sk.pk hv.digest) :: tests
       if v.id == 4 then
@@ -66,9 +66,9 @@ private def regression (cases : Array ACVP.Case) (j : Lean.Json) : Except String
       have := n_le p
       split <;> omega
     return [
-      check s!"{name} empty PRFmsg" (← bytes "emptyR")
-        (PRFmsg p v.sk.prf (v.addrnd.getD seed) #v[] he),
-      check s!"{name} Hmsg" (← getHexField (m p) j "digest") (Hmsg p r seed root msg hv),
+      check s!"{name} empty PRF_msg" (← bytes "emptyR")
+        (PRF_msg p v.sk.prf (v.addrnd.getD seed) #v[] he),
+      check s!"{name} H_msg" (← getHexField (m p) j "digest") (H_msg p r seed root msg hv),
       check s!"{name} PRF" (← bytes "prf") (PRF p seed v.sk.prf (addr (.wotsPRF 2 3))),
       check s!"{name} F" (← bytes "f") (F p seed (addr (.wotsHash 2 3 4)) r),
       check s!"{name} H" (← bytes "h")

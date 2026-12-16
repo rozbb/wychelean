@@ -8,6 +8,8 @@ public import Wychelean.Signatures.SLHDSA.Scheme
 
 namespace Wychelean.Signatures.SLHDSA
 
+open scoped Wychelean.Notations
+
 open Wychelean.Hashes
 
 inductive PreHash where
@@ -37,14 +39,14 @@ def outLen : PreHash → Nat
   | .sha384 | .sha3_384 => 48
   | .sha512 | .sha3_512 | .shake256 => 64
 
-abbrev Valid (ph : PreHash) (l : Nat) : Prop :=
-  match ph with
+abbrev Valid (PH : PreHash) (l : Nat) : Prop :=
+  match PH with
   | .sha224 | .sha256 => 8 * l < 2 ^ 64
   | .sha384 | .sha512 | .sha512_224 | .sha512_256 => 8 * l < 2 ^ 128
   | _ => True
 
-instance (ph : PreHash) (l : Nat) : Decidable (ph.Valid l) := by
-  cases ph <;> unfold Valid <;> exact inferInstanceAs (Decidable _)
+instance (PH : PreHash) (l : Nat) : Decidable (PH.Valid l) := by
+  cases PH <;> unfold Valid <;> exact inferInstanceAs (Decidable _)
 
 /-- FIPS 180-4 §§5.3.4–5.3.6, 6.5–6.7. -/
 def sha512Trunc {l : Nat} (M : ByteVec l) (_h : 8 * l < 2 ^ 128)
@@ -52,7 +54,7 @@ def sha512Trunc {l : Nat} (M : ByteVec l) (_h : 8 * l < 2 ^ 128)
   let blocks := SHA512.parse (SHA512.padded (BitVec.ofBytesBE M)) (SHA512.padded_aligned _)
   trunc size (BitVec.toBytesBE (n := 64) (blocks.foldl SHA512.compress iv).toBitVec) hs
 
-def digest {l : Nat} (M : ByteVec l) : (ph : PreHash) → ph.Valid l → ByteVec ph.outLen
+def digest {l : Nat} (M : ByteVec l) : (PH : PreHash) → PH.Valid l → ByteVec PH.outLen
   | .sha224, _ =>
     let iv : SHA256.State := ⟨0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939,
       0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4⟩
@@ -77,15 +79,15 @@ def digest {l : Nat} (M : ByteVec l) : (ph : PreHash) → ph.Valid l → ByteVec
   | .shake256, _ => SHA3.shake256 M 64
 
 /-- Algorithm 23, step 24 and Algorithm 25, step 20. -/
-def message {l c : Nat} (ph : PreHash) (M : ByteVec l) (ctx : ByteVec c)
-    (_hc : c ≤ 255) (hv : ph.Valid l) : ByteVec (2 + c + 11 + ph.outLen) :=
-  let oid : ByteVec 11 := #v[6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 2, ph.arc]
-  #v[1, c.toUInt8] ++ ctx ++ oid ++ ph.digest M hv
+def message {l c : Nat} (PH : PreHash) (M : ByteVec l) (ctx : ByteVec c)
+    (_hc : c ≤ 255) (hv : PH.Valid l) : ByteVec (2 + c + 11 + PH.outLen) :=
+  let OID : ByteVec 11 := #v[6, 9, 0x60, 0x86, 0x48, 1, 0x65, 3, 4, 2, PH.arc]
+  #v[1, c.toUInt8] ‖ ctx ‖ OID ‖ PH.digest M hv
 
-theorem validMessage (ph : PreHash) (p : ParameterSet) {c : Nat} (hc : c ≤ 255) :
-    p.ValidPRFInput (2 + c + 11 + ph.outLen) := by
+theorem validMessage (PH : PreHash) (p : ParameterSet) {c : Nat} (hc : c ≤ 255) :
+    p.ValidPRFInput (2 + c + 11 + PH.outLen) := by
   have hn := n_le p
-  have ho : ph.outLen ≤ 64 := by cases ph <;> decide
+  have ho : PH.outLen ≤ 64 := by cases PH <;> decide
   intro _
   split <;> omega
 
@@ -93,14 +95,14 @@ end PreHash
 
 /-! ## Algorithm 23 - hash_slh_sign(M, ctx, PH, SK) -/
 def hash_slh_sign (p : ParameterSet) {l c : Nat} (M : ByteVec l) (ctx : ByteVec c)
-    (ph : PreHash) (sk : SecretKey p) (addrnd : Option (Block p)) (hc : c ≤ 255)
-    (hv : ph.Valid l) : Signature p :=
-  slh_sign_internal p (ph.message M ctx hc hv) sk addrnd (ph.validMessage p hc)       -- Alg. 23, steps 24–26
+    (PH : PreHash) (SK : SecretKey p) (addrnd : Option (Block p)) (hc : c ≤ 255)
+    (hv : PH.Valid l) : Signature p :=
+  slh_sign_internal p (PH.message M ctx hc hv) SK addrnd (PH.validMessage p hc)  -- Alg. 23, steps 24–26
 
 /-! ## Algorithm 25 - hash_slh_verify(M, SIG, ctx, PH, PK) -/
-def hash_slh_verify (p : ParameterSet) {l c : Nat} (M : ByteVec l) (sig : Signature p)
-    (ctx : ByteVec c) (ph : PreHash) (pk : PublicKey p) (hc : c ≤ 255)
-    (hv : ph.Valid l) : Bool :=
-  slh_verify_internal p (ph.message M ctx hc hv) sig pk (ph.validMessage p hc).digest  -- Alg. 25, steps 20–21
+def hash_slh_verify (p : ParameterSet) {l c : Nat} (M : ByteVec l) (SIG : Signature p)
+    (ctx : ByteVec c) (PH : PreHash) (PK : PublicKey p) (hc : c ≤ 255)
+    (hv : PH.Valid l) : Bool :=
+  slh_verify_internal p (PH.message M ctx hc hv) SIG PK (PH.validMessage p hc).digest  -- Alg. 25, steps 20–21
 
 end Wychelean.Signatures.SLHDSA

@@ -9,6 +9,8 @@ public import Wychelean.Signatures.SLHDSA.Hypertree
 
 namespace Wychelean.Signatures.SLHDSA
 
+open scoped Wychelean.Notations
+
 structure PublicKey (p : ParameterSet) where
   seed : Block p
   root : Block p
@@ -31,47 +33,48 @@ theorem ParameterSet.ValidPRFInput.digest {p : ParameterSet} {l : Nat}
   split at hm <;> split <;> first | contradiction | omega
 
 /-! ## Algorithm 18 - slh_keygen_internal(SK.seed, SK.prf, PK.seed) -/
-def slh_keygen_internal (p : ParameterSet) (skSeed skPrf pkSeed : Block p) :
+def slh_keygen_internal (p : ParameterSet) (SK_seed SK_prf PK_seed : Block p) :
     SecretKey p × PublicKey p :=
-  let t : TreeAddress := ⟨(d p - 1).toUInt8, 0⟩
-  let pk : PublicKey p := ⟨pkSeed, xmss_node p skSeed 0 (h' p) pkSeed t⟩
-  (⟨skSeed, skPrf, pk⟩, pk)
+  let ADRS : TreeAddress := ⟨(d p - 1).toUInt8, 0⟩
+  let PK : PublicKey p := ⟨PK_seed, xmss_node p SK_seed 0 (h' p) PK_seed ADRS⟩
+  (⟨SK_seed, SK_prf, PK⟩, PK)
 
 /-! ## Algorithm 19 - slh_sign_internal(M, SK, addrnd) -/
-def slh_sign_internal (p : ParameterSet) {l : Nat} (M : ByteVec l) (sk : SecretKey p)
+def slh_sign_internal (p : ParameterSet) {l : Nat} (M : ByteVec l) (SK : SecretKey p)
     (addrnd : Option (Block p)) (valid : p.ValidPRFInput l) : Signature p :=
-  let optRand := addrnd.getD sk.pk.seed                                     -- Alg. 19, step 2
-  let R := PRFmsg p sk.prf optRand M valid                                  -- Alg. 19, step 3
-  let digest := Hmsg p R sk.pk.seed sk.pk.root M valid.digest               -- Alg. 19, step 5
-  let pos := splitDigest p digest                                           -- Alg. 19, steps 6–10
-  let fors := fors_sign p pos.md sk.seed sk.pk.seed pos.tree pos.leaf       -- Alg. 19, step 14
-  let pk := fors_pkFromSig p fors pos.md sk.pk.seed pos.tree pos.leaf       -- Alg. 19, step 16
-  let ht := ht_sign p pk sk.seed sk.pk.seed pos.tree.toNat pos.leaf.toNat   -- Alg. 19, step 17
-  ⟨R, fors, ht⟩
+  let PK := SK.pk
+  let opt_rand := addrnd.getD PK.seed                                            -- Alg. 19, step 2
+  let R := PRF_msg p SK.prf opt_rand M valid                                     -- Alg. 19, step 3
+  let digest := H_msg p R PK.seed PK.root M valid.digest                         -- Alg. 19, step 5
+  let ⟨md, idx_tree, idx_leaf⟩ := splitDigest p digest                           -- Alg. 19, steps 6–10
+  let SIG_FORS := fors_sign p md SK.seed PK.seed idx_tree idx_leaf               -- Alg. 19, step 14
+  let PK_FORS := fors_pkFromSig p SIG_FORS md PK.seed idx_tree idx_leaf          -- Alg. 19, step 16
+  let SIG_HT := ht_sign p PK_FORS SK.seed PK.seed idx_tree.toNat idx_leaf.toNat  -- Alg. 19, step 17
+  ⟨R, SIG_FORS, SIG_HT⟩
 
 /-! ## Algorithm 20 - slh_verify_internal(M, SIG, PK) -/
-def slh_verify_internal (p : ParameterSet) {l : Nat} (M : ByteVec l) (sig : Signature p)
-    (pk : PublicKey p) (valid : p.ValidDigestInput l) : Bool :=
-  let digest := Hmsg p sig.R pk.seed pk.root M valid                         -- Alg. 20, step 8
-  let pos := splitDigest p digest                                            -- Alg. 20, steps 9–13
-  let forsPk := fors_pkFromSig p sig.fors pos.md pk.seed pos.tree pos.leaf   -- Alg. 20, step 17
-  ht_verify p forsPk sig.ht pk.seed pos.tree.toNat pos.leaf.toNat pk.root    -- Alg. 20, step 18
+def slh_verify_internal (p : ParameterSet) {l : Nat} (M : ByteVec l) (SIG : Signature p)
+    (PK : PublicKey p) (valid : p.ValidDigestInput l) : Bool :=
+  let digest := H_msg p SIG.R PK.seed PK.root M valid                       -- Alg. 20, step 8
+  let ⟨md, idx_tree, idx_leaf⟩ := splitDigest p digest                      -- Alg. 20, steps 9–13
+  let PK_FORS := fors_pkFromSig p SIG.fors md PK.seed idx_tree idx_leaf     -- Alg. 20, step 17
+  ht_verify p PK_FORS SIG.ht PK.seed idx_tree.toNat idx_leaf.toNat PK.root  -- Alg. 20, step 18
 
 /-- Algorithm 22, step 8 and Algorithm 24, step 4. -/
 def pureMessage {l c : Nat} (M : ByteVec l) (ctx : ByteVec c) (_hc : c ≤ 255) :
     ByteVec (2 + c + l) :=
-  #v[0, c.toUInt8] ++ ctx ++ M
+  #v[0, c.toUInt8] ‖ ctx ‖ M
 
 /-! ## Algorithm 22 - slh_sign(M, ctx, SK) -/
 def slh_sign (p : ParameterSet) {l c : Nat} (M : ByteVec l) (ctx : ByteVec c)
-    (sk : SecretKey p) (addrnd : Option (Block p)) (hc : c ≤ 255)
+    (SK : SecretKey p) (addrnd : Option (Block p)) (hc : c ≤ 255)
     (valid : p.ValidPRFInput (2 + c + l)) : Signature p :=
-  slh_sign_internal p (pureMessage M ctx hc) sk addrnd valid          -- Alg. 22, steps 8–10
+  slh_sign_internal p (pureMessage M ctx hc) SK addrnd valid  -- Alg. 22, steps 8–10
 
 /-! ## Algorithm 24 - slh_verify(M, SIG, ctx, PK) -/
-def slh_verify (p : ParameterSet) {l c : Nat} (M : ByteVec l) (sig : Signature p)
-    (ctx : ByteVec c) (pk : PublicKey p) (hc : c ≤ 255)
+def slh_verify (p : ParameterSet) {l c : Nat} (M : ByteVec l) (SIG : Signature p)
+    (ctx : ByteVec c) (PK : PublicKey p) (hc : c ≤ 255)
     (valid : p.ValidDigestInput (2 + c + l)) : Bool :=
-  slh_verify_internal p (pureMessage M ctx hc) sig pk valid           -- Alg. 24, steps 4–5
+  slh_verify_internal p (pureMessage M ctx hc) SIG PK valid  -- Alg. 24, steps 4–5
 
 end Wychelean.Signatures.SLHDSA

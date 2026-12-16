@@ -7,18 +7,18 @@ public section
 
 namespace Wychelean.Signatures.SLHDSA
 
-theorem fors_correct (p : ParameterSet) (md : ByteVec (mdLen p)) (skSeed pkSeed : Block p)
-    (tree : UInt64) (kp : UInt32) :
-    fors_pkFromSig p (fors_sign p md skSeed pkSeed tree kp) md pkSeed tree kp =
-      forsCompress p pkSeed tree kp
-        (Vector.ofFn fun i => fors_node p skSeed pkSeed tree kp (a p) i.val) := by
+theorem fors_correct (p : ParameterSet) (md : ByteVec (mdLen p)) (SK_seed PK_seed : Block p)
+    (idx_tree : UInt64) (idx_leaf : UInt32) :
+    fors_pkFromSig p (fors_sign p md SK_seed PK_seed idx_tree idx_leaf) md PK_seed idx_tree idx_leaf =
+      forsCompress p PK_seed idx_tree idx_leaf
+        (Vector.ofFn fun i => fors_node p SK_seed i.val (a p) PK_seed idx_tree idx_leaf) := by
   unfold fors_pkFromSig fors_sign
-  apply congrArg (forsCompress p pkSeed tree kp)
+  apply congrArg (forsCompress p PK_seed idx_tree idx_leaf)
   apply Vector.ext
   intro i hi
   simp only [Vector.getElem_ofFn]
-  let leaf := fun j => forsLeaf p pkSeed tree kp j (fors_skGen p skSeed pkSeed tree kp j.toUInt32)
-  have eq := Merkle.recover_auth leaf (forsJoin p pkSeed tree kp) (forsIndices p md)[i] (a p)
+  let leaf := fun j => forsLeaf p PK_seed idx_tree idx_leaf j (fors_skGen p SK_seed PK_seed idx_tree idx_leaf j.toUInt32)
+  have eq := Merkle.recover_auth leaf (forsJoin p PK_seed idx_tree idx_leaf) (forsIndices p md)[i] (a p)
   have idx : (forsIndices p md)[i] / 2 ^ a p = i := by
     simp only [forsIndices, Vector.getElem_ofFn, Nat.mul_add_div (Nat.pow_pos (by decide : 0 < 2))]
     rw [Nat.div_eq_of_lt (Fin.isLt _), Nat.add_zero]

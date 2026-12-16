@@ -10,11 +10,13 @@ public import Wychelean.Signatures.SLHDSA.Merkle
 
 namespace Wychelean.Signatures.SLHDSA
 
+open scoped Wychelean.Notations
+
 /-! ## §8.1 Algorithm 14 - fors_skGen(SK.seed, PK.seed, ADRS, idx) -/
-def fors_skGen (p : ParameterSet) (skSeed pkSeed : ByteVec (n p))
-    (tree : UInt64) (keyPair index : UInt32) : ByteVec (n p) :=
-  let skADRS : Address := ⟨0, tree, .forsPRF keyPair index⟩  -- Alg. 14, steps 1–4
-  PRF p pkSeed skSeed skADRS                                -- Alg. 14, step 5
+def fors_skGen (p : ParameterSet) (SK_seed PK_seed : ByteVec (n p))
+    (idx_tree : UInt64) (idx_leaf index : UInt32) : ByteVec (n p) :=
+  let skADRS : Address := ⟨0, idx_tree, .forsPRF idx_leaf index⟩  -- Alg. 14, steps 1–4
+  PRF p PK_seed SK_seed skADRS                                    -- Alg. 14, step 5
 
 structure ForsTreeSig (p : ParameterSet) where
   secret : Block p
@@ -22,19 +24,22 @@ structure ForsTreeSig (p : ParameterSet) where
 
 abbrev ForsSig (p : ParameterSet) := Vector (ForsTreeSig p) (k p)
 
-def forsLeaf (p : ParameterSet) (pkSeed : Block p) (tree : UInt64) (kp : UInt32)
+def forsLeaf (p : ParameterSet) (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32)
     (i : Nat) (secret : Block p) : Block p :=
-  F p pkSeed ⟨0, tree, .forsTree kp 0 i.toUInt32⟩ secret                                      -- Alg. 15, steps 3–5
+  F p PK_seed ⟨0, idx_tree, .forsTree idx_leaf 0 i.toUInt32⟩ secret  -- Alg. 15, steps 3–5
 
-def forsJoin (p : ParameterSet) (pkSeed : Block p) (tree : UInt64) (kp : UInt32)
+def forsJoin (p : ParameterSet) (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32)
     (z i : Nat) (left right : Block p) : Block p :=
-  H p pkSeed ⟨0, tree, .forsTree kp z.toUInt32 i.toUInt32⟩ ((left ++ right).cast (by omega))  -- Alg. 15, steps 9–11
+  let ADRS : Address := ⟨0, idx_tree, .forsTree idx_leaf z.toUInt32 i.toUInt32⟩  -- Alg. 15, steps 9–10
+  H p PK_seed ADRS ((left ‖ right).cast (by omega))                              -- Alg. 15, step 11
 
 /-! ## Algorithm 15 - fors_node(SK.seed, i, z, PK.seed, ADRS) -/
-def fors_node (p : ParameterSet) (skSeed pkSeed : Block p) (tree : UInt64) (kp : UInt32)
-    (z i : Nat) : Block p :=
-  let leaf := fun j => forsLeaf p pkSeed tree kp j (fors_skGen p skSeed pkSeed tree kp j.toUInt32)  -- Alg. 15, steps 2–5
-  Merkle.node leaf (forsJoin p pkSeed tree kp) z i
+def fors_node (p : ParameterSet) (SK_seed : Block p) (i z : Nat) (PK_seed : Block p)
+    (idx_tree : UInt64) (idx_leaf : UInt32) : Block p :=
+  let leaf := fun j =>
+    let sk := fors_skGen p SK_seed PK_seed idx_tree idx_leaf j.toUInt32  -- Alg. 15, step 2
+    forsLeaf p PK_seed idx_tree idx_leaf j sk                            -- Alg. 15, steps 3–5
+  Merkle.node leaf (forsJoin p PK_seed idx_tree idx_leaf) z i
 
 /-- Global leaf indices in the k adjacent FORS trees. -/
 def forsIndices (p : ParameterSet) (md : ByteVec (mdLen p)) : Vector Nat (k p) :=
@@ -42,26 +47,26 @@ def forsIndices (p : ParameterSet) (md : ByteVec (mdLen p)) : Vector Nat (k p) :
   Vector.ofFn fun i => 2 ^ a p * i.val + digits[i.val].val
 
 /-! ## Algorithm 16 - fors_sign(md, SK.seed, PK.seed, ADRS) -/
-def fors_sign (p : ParameterSet) (md : ByteVec (mdLen p)) (skSeed pkSeed : Block p)
-    (tree : UInt64) (kp : UInt32) : ForsSig p :=
-  let indices := forsIndices p md                                       -- Alg. 16, step 2
-  let sk := fun (i : Nat) => fors_skGen p skSeed pkSeed tree kp i.toUInt32
-  let leaf := fun i => forsLeaf p pkSeed tree kp i (sk i)
-  Vector.ofFn fun i =>                                                  -- Alg. 16, step 3
+def fors_sign (p : ParameterSet) (md : ByteVec (mdLen p)) (SK_seed PK_seed : Block p)
+    (idx_tree : UInt64) (idx_leaf : UInt32) : ForsSig p :=
+  let indices := forsIndices p md                                                -- Alg. 16, step 2
+  let sk := fun (i : Nat) => fors_skGen p SK_seed PK_seed idx_tree idx_leaf i.toUInt32
+  let leaf := fun i => forsLeaf p PK_seed idx_tree idx_leaf i (sk i)
+  Vector.ofFn fun i =>                                                           -- Alg. 16, step 3
     let idx := indices[i.val]
-    ⟨sk idx, Merkle.auth leaf (forsJoin p pkSeed tree kp) idx (a p)⟩    -- Alg. 16, steps 4–9
+    ⟨sk idx, Merkle.auth leaf (forsJoin p PK_seed idx_tree idx_leaf) idx (a p)⟩  -- Alg. 16, steps 4–9
 
-def forsCompress (p : ParameterSet) (pkSeed : Block p) (tree : UInt64) (kp : UInt32)
+def forsCompress (p : ParameterSet) (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32)
     (roots : Vector (Block p) (k p)) : Block p :=
-  T p pkSeed ⟨0, tree, .forsRoots kp⟩ (k p) roots.flatten (k_bounds p)          -- Alg. 17, steps 21–25
+  T p PK_seed ⟨0, idx_tree, .forsRoots idx_leaf⟩ (k p) roots.flatten (k_bounds p)  -- Alg. 17, steps 21–25
 
 /-! ## Algorithm 17 - fors_pkFromSig(SIG_FORS, md, PK.seed, ADRS) -/
-def fors_pkFromSig (p : ParameterSet) (sig : ForsSig p) (md : ByteVec (mdLen p))
-    (pkSeed : Block p) (tree : UInt64) (kp : UInt32) : Block p :=
-  let indices := forsIndices p md                                               -- Alg. 17, step 1
-  forsCompress p pkSeed tree kp <| Vector.ofFn fun i =>                         -- Alg. 17, step 2
+def fors_pkFromSig (p : ParameterSet) (SIG_FORS : ForsSig p) (md : ByteVec (mdLen p))
+    (PK_seed : Block p) (idx_tree : UInt64) (idx_leaf : UInt32) : Block p :=
+  let indices := forsIndices p md                                                               -- Alg. 17, step 1
+  forsCompress p PK_seed idx_tree idx_leaf <| Vector.ofFn fun i =>                              -- Alg. 17, step 2
     let idx := indices[i.val]
-    let start := forsLeaf p pkSeed tree kp idx sig[i.val].secret                -- Alg. 17, steps 3–6
-    Merkle.recover (forsJoin p pkSeed tree kp) idx start (a p) sig[i.val].auth  -- Alg. 17, steps 7–19
+    let start := forsLeaf p PK_seed idx_tree idx_leaf idx SIG_FORS[i.val].secret                -- Alg. 17, steps 3–6
+    Merkle.recover (forsJoin p PK_seed idx_tree idx_leaf) idx start (a p) SIG_FORS[i.val].auth  -- Alg. 17, steps 7–19
 
 end Wychelean.Signatures.SLHDSA
