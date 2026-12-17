@@ -10,10 +10,21 @@ public import RunTests.Parser.Wycheproof
 namespace Wychelean.MACs.HMAC.Tests
 
 open RunTests RunTests.Parser RunTests.Parser.Wycheproof
+open Wychelean.Hashes
+
+private abbrev boundedHash (B L limit : Nat) : Hash where
+  B := B
+  L := L
+  Valid n := n ≤ limit
+  hash _ _ := Vector.replicate L 0
+
+example : Compatible (boundedHash 64 32 96) := by decide
+example : ¬ Compatible (boundedHash 64 32 95) := by decide
+example : ¬ Compatible (boundedHash 32 33 65) := by decide
 
 /-- Last admissible and first excluded byte lengths under FIPS 198-1 §2.3. -/
 private abbrev atBoundary (H : Hash) (limit : Nat) : Prop :=
-  H.ValidText (limit - 1) ∧ ¬ H.ValidText limit
+  ValidText H (limit - 1) ∧ ¬ ValidText H limit
 
 example : atBoundary sha256 (2 ^ 61 - 64) := by decide
 example : atBoundary sha512 (2 ^ 125 - 128) := by decide
@@ -22,13 +33,14 @@ example : atBoundary sha3_256 (2 ^ 133 - 136) := by decide
 example : atBoundary sha3_384 (2 ^ 101 - 104) := by decide
 example : atBoundary sha3_512 (2 ^ 69 - 72) := by decide
 
-example : sha256.ValidKey (2 ^ 61 - 1) ∧ ¬ sha256.ValidKey (2 ^ 61) := by decide
-example : sha512.ValidKey (2 ^ 125 - 1) ∧ ¬ sha512.ValidKey (2 ^ 125) := by decide
+example : ValidKey sha256 (2 ^ 61 - 1) ∧ ¬ ValidKey sha256 (2 ^ 61) := by decide
+example : ValidKey sha512 (2 ^ 125 - 1) ∧ ¬ ValidKey sha512 (2 ^ 125) := by decide
 
-private def evaluate (H : Hash) [DecidablePred H.Valid] {k n : Nat}
-    (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec H.L) := do
-  if hk : H.ValidKey k then
-    if hm : H.ValidText n then
+variable (H : Hash) [Fact (Compatible H)] [DecidablePred H.Valid]
+
+private def evaluate {k n : Nat} (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec H.L) := do
+  if hk : ValidKey H k then
+    if hm : ValidText H n then
       return hmac H key msg hk hm
     else throw (IO.userError "HMAC message too long")
   else throw (IO.userError "HMAC key too long")
@@ -36,8 +48,8 @@ private def evaluate (H : Hash) [DecidablePred H.Valid] {k n : Nat}
 /-- NIST sample key bytes 00, 01, … -/
 private def key (n : Nat) : ByteVec n := Vector.ofFn fun i => i.val.toUInt8
 
-private def nistSHA3 (H : Hash) [DecidablePred H.Valid]
-    (short equal long : ByteVec H.L) (truncated : ByteVec (H.L / 2)) : IO (List Test) := do
+private def nistSHA3 (short equal long : ByteVec H.L) (truncated : ByteVec (H.L / 2)) :
+    IO (List Test) := do
   let name := s!"SHA3-{8 * H.L}"
   let sample := fun (n : Nat) (suffix : String) =>
     evaluate H (key n) ("Sample message for keylen" ++ suffix).toUTF8.data.toVector
@@ -139,7 +151,7 @@ private def MacCase.ofJson (j : Lean.Json) : Except String MacCase := do
            tag := ← getHexBytes j "tag" }
 
 /-- Wycheproof tags use the leftmost `tagSize / 8` bytes (FIPS 198-1 §5). -/
-private def wycheproof (H : Hash) [DecidablePred H.Valid] (alg : String) (count : Nat) : Suite where
+private def wycheproof (alg : String) (count : Nat) : Suite where
   name := s!"HMAC-{alg} Wycheproof"
   verbose := false
   tests := do
