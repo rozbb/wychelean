@@ -1,7 +1,7 @@
 module
 
 public import Wychelean.Utils.Bitwise
-public import Wychelean.Utils.Bytes
+public import Wychelean.Hashes.Hash
 
 /-!
 # SHA-512
@@ -11,7 +11,8 @@ https://doi.org/10.6028/NIST.FIPS.180-4
 
 @[expose] public section
 
-namespace Wychelean.Hashes.SHA512
+namespace Wychelean.Hashes
+namespace SHA512
 
 /-- Size of a word in bits (FIPS 180-4, section 3.2). -/
 abbrev wordBits : Nat := 64
@@ -139,8 +140,18 @@ Bit `n - 1` of `msg` is the first message bit (FIPS 180-4, section 3.1). -/
 def sha512_bits {n : Nat} (msg : BitVec n) (_ : n < 2 ^ 128) : BitVec digestBits :=
   ((parse (padded msg) (padded_aligned n)).foldl compress H0).toBitVec
 
+abbrev Valid (len : Nat) : Prop := 8 * len < 2 ^ 128
+
 /-- SHA-512 of a byte string; byte zero is most significant (FIPS 180-4, section 3.1). -/
-def sha512 {len : Nat} (msg : ByteVec len) (h : 8 * len < 2 ^ 128) : ByteVec digestBytes :=
+def sha512 {len : Nat} (msg : ByteVec len) (h : Valid len) : ByteVec digestBytes :=
   (sha512_bits (BitVec.ofBytesBE msg) h).toBytesBE
 
-end Wychelean.Hashes.SHA512
+end SHA512
+
+abbrev Hash.sha512 : Hash where
+  B := SHA512.blockBits / 8
+  L := SHA512.digestBytes
+  Valid := SHA512.Valid
+  hash := SHA512.sha512
+
+end Wychelean.Hashes
