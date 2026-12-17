@@ -1,7 +1,7 @@
 module
 
 public import Wychelean.Utils.Bitwise
-public import Wychelean.Utils.Bytes
+public import Wychelean.Hashes.Hash
 
 /-!
 # SHA-256
@@ -11,7 +11,8 @@ https://doi.org/10.6028/NIST.FIPS.180-4
 
 @[expose] public section
 
-namespace Wychelean.Hashes.SHA256
+namespace Wychelean.Hashes
+namespace SHA256
 
 /-- Size of a word in bits (FIPS 180-4, section 3.2). -/
 abbrev wordBits : Nat := 32
@@ -135,8 +136,18 @@ Bit `n - 1` of `msg` is the first message bit (FIPS 180-4, section 3.1). -/
 def sha256_bits {n : Nat} (msg : BitVec n) (_ : n < 2 ^ 64) : BitVec digestBits :=
   ((parse (padded msg) (padded_aligned n)).foldl compress H0).toBitVec
 
+abbrev Valid (len : Nat) : Prop := 8 * len < 2 ^ 64
+
 /-- SHA-256 of a byte string; byte zero is most significant (FIPS 180-4, section 3.1). -/
-def sha256 {len : Nat} (msg : ByteVec len) (h : 8 * len < 2 ^ 64) : ByteVec digestBytes :=
+def sha256 {len : Nat} (msg : ByteVec len) (h : Valid len) : ByteVec digestBytes :=
   (sha256_bits (BitVec.ofBytesBE msg) h).toBytesBE
 
-end Wychelean.Hashes.SHA256
+end SHA256
+
+abbrev Hash.sha256 : Hash where
+  B := SHA256.blockBits / 8
+  L := SHA256.digestBytes
+  Valid := SHA256.Valid
+  hash := SHA256.sha256
+
+end Wychelean.Hashes
