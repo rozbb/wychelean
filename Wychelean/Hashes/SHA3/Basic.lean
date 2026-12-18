@@ -1,5 +1,6 @@
 module
 
+public import Wychelean.Hashes.Hash
 public import Wychelean.Permutations.Keccak.Basic
 
 /-!
@@ -10,7 +11,8 @@ https://github.com/microsoft/SymCrypt/blob/c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b
 -/
 
 @[expose] public section
-namespace Wychelean.Hashes.SHA3
+namespace Wychelean.Hashes
+namespace SHA3
 open Wychelean
 
 namespace Internal
@@ -114,4 +116,19 @@ def shake128 {n} (msg : ByteVec n) (len : Nat) : ByteVec len :=
 def shake256 {n} (msg : ByteVec n) (len : Nat) : ByteVec len :=
   (shake256_bits (BitVec.ofBytesLE msg) (8 * len)).toBytesLE
 
-end Wychelean.Hashes.SHA3
+/-- FIPS 202 §§5.2, 6.1. The SHA-3 rate is `1600 - 2d` bits. -/
+abbrev Internal.ofSHA3 {d : Nat} (f : {n : Nat} → BitVec n → BitVec d) : Hash where
+  blockBits := Internal.b - 2 * d
+  digestBits := d
+  inputLimitBits := none
+  byteOrder := .little
+  hashBits x _ := f x
+
+end SHA3
+
+abbrev Hash.sha3_224 := SHA3.Internal.ofSHA3 SHA3.sha3_224_bits
+abbrev Hash.sha3_256 := SHA3.Internal.ofSHA3 SHA3.sha3_256_bits
+abbrev Hash.sha3_384 := SHA3.Internal.ofSHA3 SHA3.sha3_384_bits
+abbrev Hash.sha3_512 := SHA3.Internal.ofSHA3 SHA3.sha3_512_bits
+
+end Wychelean.Hashes
