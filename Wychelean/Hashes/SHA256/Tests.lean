@@ -32,17 +32,22 @@ def basic : Suite where
 private def byteDir : String := "shabytetestvectors"
 private def bitDir : String := "shabittestvectors"
 
+example : Hash.BelowLimit Hash.sha256.inputLimitBits (2 ^ 64 - 1) ∧
+    ¬ Hash.BelowLimit Hash.sha256.inputLimitBits (2 ^ 64) := by decide
+
 /-- Evaluate a vector through the byte interface. -/
 private def evaluateBytes (file : String) (v : HashVector) : IO Digest := do
   unless v.msg.length % 8 == 0 do
     throw (IO.userError s!"{file}: byte-oriented vector has a partial byte")
-  if h : 8 * v.msg.bytes.size < 2 ^ 64 then return sha256 v.msg.bytes.toVector h
+  if h : Hash.BelowLimit inputLimitBits (8 * v.msg.bytes.size) then
+    return sha256 v.msg.bytes.toVector h
   else throw (IO.userError s!"{file}: vector exceeds the SHA256 length bound")
 
 /-- Evaluate a vector through the bit interface. -/
 private def evaluateBits (file : String) (v : HashVector) : IO Digest := do
-  if h : v.msg.length < 2 ^ 64 then
-    return (sha256_bits (BitVec.ofBytesBEPrefix v.msg.length v.msg.bytes.toVector) h).toBytesBE
+  if h : Hash.BelowLimit inputLimitBits v.msg.length then
+    let msg := BitVec.ofBytesBEPrefix v.msg.length v.msg.bytes.toVector
+    return (Hash.sha256.hashBits msg h).toBytesBE
   else throw (IO.userError s!"{file}: vector exceeds the SHA256 length bound")
 
 private def knownAnswers (dir file : String) (count : Nat) (byteOriented := true) : Suite where
