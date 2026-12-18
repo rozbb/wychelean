@@ -9,6 +9,7 @@ public import Wychelean.Hashes.TurboSHAKE
 public import Wychelean.Permutations.Keccak
 public import Wychelean.KEM.MLKEM
 public import Wychelean.MACs.HMAC
+public import Wychelean.Signatures.SLHDSA
 public import Wychelean.StreamCiphers.ChaCha
 public import Wychelean.Utils.PolyRing
 

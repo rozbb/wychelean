@@ -9,6 +9,7 @@ public import Wychelean.Hashes.SHA3.Tests
 public import Wychelean.Hashes.TurboSHAKE.Tests
 public import Wychelean.KEM.MLKEM.Tests
 public import Wychelean.MACs.HMAC.Tests
+public import Wychelean.Signatures.SLHDSA.Tests
 public import Wychelean.Utils.PolyRing.Tests
 public import Wychelean.Permutations.Keccak.Tests
 public import Wychelean.StreamCiphers.ChaCha.Tests
@@ -20,8 +21,8 @@ public import Wychelean.Utils.Tests
 Runs every specification's test suites. Each suite lives next to the specification it tests; adding
 one means importing its module and listing it here.
 Use `lake test -- --full` to add the SHA3 and SHAKE long-message and Monte Carlo vectors, the
-TurboSHAKE vectors with 1.4 MB messages and the SHA-2 and AES Monte Carlo suites, and to run every
-ML-KEM Wycheproof case rather than a sample of each group.
+TurboSHAKE vectors with 1.4 MB messages, SHA-2 and AES Monte Carlo suites, full SLH-DSA verification,
+and every ML-KEM Wycheproof case.
 -/
 
 namespace RunTests
@@ -38,6 +39,7 @@ def suites (full := false): List Suite :=
     Hashes.TurboSHAKE.Tests.suites full,
     KEM.MLKEM.Tests.suites full,
     MACs.HMAC.Tests.suites,
+    Signatures.SLHDSA.Tests.suites full,
     Utils.PolyRing.Tests.suites,
     Permutations.Keccak.Tests.suites,
     BlockCiphers.Rijndael.Tests.suites full,
