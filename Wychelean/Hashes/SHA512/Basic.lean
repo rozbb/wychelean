@@ -24,6 +24,8 @@ abbrev blockWords : Nat := blockBits / wordBits
 abbrev numRounds : Nat := 80
 /-- Size in bits of the message length appended by padding (FIPS 180-4, section 5.1.2). -/
 abbrev lengthBits : Nat := 128
+/-- Exclusive input length limit in bits (FIPS 180-4, section 1). -/
+abbrev inputLimitBits : Option Nat := some (2 ^ 128)
 /-- Size of the digest in bits (FIPS 180-4, section 6.4). -/
 abbrev digestBits : Nat := 512
 /-- Size of the digest in bytes. -/
@@ -137,21 +139,21 @@ def parse {n : Nat} (msg : BitVec n) (h : n % blockBits = 0) :
 
 /-- SHA-512 of a message of fewer than `2 ^ 128` bits (FIPS 180-4, section 1).
 Bit `n - 1` of `msg` is the first message bit (FIPS 180-4, section 3.1). -/
-def sha512_bits {n : Nat} (msg : BitVec n) (_ : n < 2 ^ 128) : BitVec digestBits :=
+def sha512_bits {n : Nat} (msg : BitVec n) (_ : Hash.BelowLimit inputLimitBits n) : BitVec digestBits :=
   ((parse (padded msg) (padded_aligned n)).foldl compress H0).toBitVec
 
-abbrev Valid (len : Nat) : Prop := 8 * len < 2 ^ 128
-
 /-- SHA-512 of a byte string; byte zero is most significant (FIPS 180-4, section 3.1). -/
-def sha512 {len : Nat} (msg : ByteVec len) (h : Valid len) : ByteVec digestBytes :=
+def sha512 {len : Nat} (msg : ByteVec len) (h : Hash.BelowLimit inputLimitBits (8 * len)) :
+    ByteVec digestBytes :=
   (sha512_bits (BitVec.ofBytesBE msg) h).toBytesBE
 
 end SHA512
 
 abbrev Hash.sha512 : Hash where
-  B := SHA512.blockBits / 8
-  L := SHA512.digestBytes
-  Valid := SHA512.Valid
-  hash := SHA512.sha512
+  blockBits := SHA512.blockBits
+  digestBits := SHA512.digestBits
+  inputLimitBits := SHA512.inputLimitBits
+  byteOrder := .big
+  hashBits := SHA512.sha512_bits
 
 end Wychelean.Hashes

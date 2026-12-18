@@ -12,15 +12,18 @@ namespace Wychelean.MACs.HMAC.Tests
 open RunTests RunTests.Parser RunTests.Parser.Wycheproof
 open Wychelean.Hashes
 
-private abbrev boundedHash (B L limit : Nat) : Hash where
-  B := B
-  L := L
-  Valid n := n ≤ limit
-  hash _ _ := Vector.replicate L 0
+private abbrev boundedHash (block digest limit : Nat) : Hash where
+  blockBits := block
+  digestBits := digest
+  inputLimitBits := some limit
+  byteOrder := .big
+  hashBits _ _ := 0
 
-example : Compatible (boundedHash 64 32 96) := by decide
-example : ¬ Compatible (boundedHash 64 32 95) := by decide
-example : ¬ Compatible (boundedHash 32 33 65) := by decide
+example : Compatible (boundedHash 512 256 769) := by constructor <;> decide
+example : ¬ Compatible (boundedHash 512 256 768) := fun h => absurd h.outerValid (by decide)
+example : ¬ Compatible (boundedHash 256 264 521) := fun h => absurd h.fits (by decide)
+example : ¬ Compatible (boundedHash 513 256 770) := fun h => absurd h.blockAligned (by decide)
+example : ¬ Compatible (boundedHash 512 257 770) := fun h => absurd h.digestAligned (by decide)
 
 /-- Last admissible and first excluded byte lengths under FIPS 198-1 §2.3. -/
 private abbrev atBoundary (H : Hash) (limit : Nat) : Prop :=
@@ -36,9 +39,9 @@ example : atBoundary sha3_512 (2 ^ 69 - 72) := by decide
 example : ValidKey sha256 (2 ^ 61 - 1) ∧ ¬ ValidKey sha256 (2 ^ 61) := by decide
 example : ValidKey sha512 (2 ^ 125 - 1) ∧ ¬ ValidKey sha512 (2 ^ 125) := by decide
 
-variable (H : Hash) [Fact (Compatible H)] [DecidablePred H.Valid]
+variable (H : Hash) [Compatible H]
 
-private def evaluate {k n : Nat} (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec H.L) := do
+private def evaluate {k n : Nat} (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec (L H)) := do
   if hk : ValidKey H k then
     if hm : ValidText H n then
       return hmac H key msg hk hm
@@ -48,17 +51,17 @@ private def evaluate {k n : Nat} (key : ByteVec k) (msg : ByteVec n) : IO (ByteV
 /-- NIST sample key bytes 00, 01, … -/
 private def key (n : Nat) : ByteVec n := Vector.ofFn fun i => i.val.toUInt8
 
-private def nistSHA3 (short equal long : ByteVec H.L) (truncated : ByteVec (H.L / 2)) :
+private def nistSHA3 (short equal long : ByteVec (L H)) (truncated : ByteVec (L H / 2)) :
     IO (List Test) := do
-  let name := s!"SHA3-{8 * H.L}"
+  let name := s!"SHA3-{H.digestBits}"
   let sample := fun (n : Nat) (suffix : String) =>
     evaluate H (key n) ("Sample message for keylen" ++ suffix).toUTF8.data.toVector
   return [
-    check s!"{name} #1" short (← sample H.L "<blocklen"),
-    check s!"{name} #2" equal (← sample H.B "=blocklen"),
-    check s!"{name} #3" long (← sample (H.B + H.L) ">blocklen"),
+    check s!"{name} #1" short (← sample (L H) "<blocklen"),
+    check s!"{name} #2" equal (← sample (B H) "=blocklen"),
+    check s!"{name} #3" long (← sample (B H + L H) ">blocklen"),
     check s!"{name} #4" (toHex truncated)
-      (toHex ((← sample H.L "<blocklen, with truncated tag").take truncated.size))
+      (toHex ((← sample (L H) "<blocklen, with truncated tag").take truncated.size))
   ]
 
 private def nist : Suite where
@@ -163,7 +166,7 @@ private def wycheproof (alg : String) (count : Nat) : Suite where
     for group in file.groups do
       let keySize ← IO.ofExcept (getField Nat group.header "keySize")
       let tagSize ← IO.ofExcept (getField Nat group.header "tagSize")
-      unless group.type == "MacTest" && 0 < tagSize && tagSize ≤ 8 * H.L do
+      unless group.type == "MacTest" && 0 < tagSize && tagSize ≤ H.digestBits do
         throw (IO.userError s!"{path}: unexpected group type or tag size")
       for c in group.cases do
         let { key, msg, tag } := c.data

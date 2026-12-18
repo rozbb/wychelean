@@ -116,18 +116,19 @@ def shake128 {n} (msg : ByteVec n) (len : Nat) : ByteVec len :=
 def shake256 {n} (msg : ByteVec n) (len : Nat) : ByteVec len :=
   (shake256_bits (BitVec.ofBytesLE msg) (8 * len)).toBytesLE
 
-/-- The SHA-3 block size is the sponge rate in bytes (FIPS 202 §7, Table 3). -/
-abbrev Internal.fixedHash {L : Nat} (f : {n : Nat} → ByteVec n → ByteVec L) : Hash where
-  B := Internal.b / 8 - 2 * L
-  L := L
-  Valid _ := True
-  hash x _ := f x
+/-- FIPS 202 §§5.2, 6.1. The SHA-3 rate is `1600 - 2d` bits. -/
+abbrev Internal.ofSHA3 {d : Nat} (f : {n : Nat} → BitVec n → BitVec d) : Hash where
+  blockBits := Internal.b - 2 * d
+  digestBits := d
+  inputLimitBits := none
+  byteOrder := .little
+  hashBits x _ := f x
 
 end SHA3
 
-abbrev Hash.sha3_224 := SHA3.Internal.fixedHash SHA3.sha3_224
-abbrev Hash.sha3_256 := SHA3.Internal.fixedHash SHA3.sha3_256
-abbrev Hash.sha3_384 := SHA3.Internal.fixedHash SHA3.sha3_384
-abbrev Hash.sha3_512 := SHA3.Internal.fixedHash SHA3.sha3_512
+abbrev Hash.sha3_224 := SHA3.Internal.ofSHA3 SHA3.sha3_224_bits
+abbrev Hash.sha3_256 := SHA3.Internal.ofSHA3 SHA3.sha3_256_bits
+abbrev Hash.sha3_384 := SHA3.Internal.ofSHA3 SHA3.sha3_384_bits
+abbrev Hash.sha3_512 := SHA3.Internal.ofSHA3 SHA3.sha3_512_bits
 
 end Wychelean.Hashes
