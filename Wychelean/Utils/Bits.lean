@@ -60,6 +60,24 @@ def split {n : ℕ} (v : Vector α n) (a b : ℕ) (h : n = a + b := by first | r
     Vector α a × Vector α b :=
   (slice v 0 a (by omega), slice v a b (by omega))
 
+/-- The pieces of lengths `ls`: `Vector α a₁ × ⋯ × Vector α aₙ`. -/
+@[reducible] def Pieces (α : Type) : List ℕ → Type
+  | [] => Unit
+  | [a] => Vector α a
+  | a :: b :: ls => Vector α a × Pieces α (b :: ls)
+
+/-- Consecutive pieces of lengths `ls`, front to back; the inverse of `a₁ ‖ ⋯ ‖ aₙ`. -/
+def splits {n : ℕ} (v : Vector α n) : (ls : List ℕ) →
+    (h : n = ls.sum := by
+      simp only [List.sum_cons, List.sum_nil, Nat.add_zero, ← Nat.add_assoc] <;>
+        first | rfl | omega) →
+    Pieces α ls
+  | [], _ => ()
+  | [a], h => v.cast (by simp [h])
+  | a :: b :: ls, h =>
+    let (x, rest) := split v a (b :: ls).sum (by simp [h])
+    (x, splits rest (b :: ls) rfl)
+
 /-- The `n` least-significant bits of `x`, least significant first. -/
 def _root_.Nat.bitsn (x n : ℕ) : Vector Bool n := Vector.ofFn fun i => x.testBit i
 
