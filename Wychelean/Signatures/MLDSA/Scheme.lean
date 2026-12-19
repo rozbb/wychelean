@@ -3,6 +3,8 @@ module
 public import Wychelean.Signatures.MLDSA.Sample
 public import Wychelean.Signatures.MLDSA.Round
 public import Wychelean.Signatures.MLDSA.NTT
+public import Wychelean.Signatures.MLDSA.Properties.Round
+public import Wychelean.Signatures.MLDSA.Properties.Sampler
 
 /-!
 # ML-DSA
@@ -27,17 +29,18 @@ def Internal.KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVe
   let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128       -- Alg. 6, step 1
   let (ρ, ρ', K) := splits seed [32, 64, 32]                                    -- Alg. 6, step 2
   let «Â» := ExpandA p ρ                                                        -- Alg. 6, step 3
-  let (s₁, s₂) := ExpandS p ρ'                                                  -- Alg. 6, step 4
+  match hs : ExpandS p ρ' with                                                  -- Alg. 6, step 4
+  | (s₁, s₂) =>
   let t := NTTInv («Â» ∘ NTT (s₁ : Vector Rq (ℓ p))) + (s₂ : Vector Rq (k p))   -- Alg. 6, step 5
-  let (t₁, t₀) := PolyVector.Power2Round t                                      -- Alg. 6, step 6
-  let pk := pkEncode p ρ t₁                                                     -- Alg. 6, step 8
+  match ht : PolyVector.Power2Round t with                                      -- Alg. 6, step 6
+  | (t₁, t₀) =>
+  let pk := pkEncode p ρ t₁ (power2Round_inRange ht).1                          -- Alg. 6, step 8
   let tr := H pk 64                                                             -- Alg. 6, step 9
   let sk := skEncode p ρ K tr s₁ s₂ t₀                                          -- Alg. 6, step 10
+    (ExpandS_inRange p hs).1 (ExpandS_inRange p hs).2 (power2Round_inRange ht).2
   (pk, sk)                                                                      -- Alg. 6, step 11
 
-/-! ## §6.2 Algorithm 7 - ML-DSA.Sign_internal(sk, M′, rnd)
-
-`(𝐳, 𝐡) = ⊥` is `none`. -/
+/-! ## §6.2 Algorithm 7 - ML-DSA.Sign_internal(sk, M′, rnd) -/
 def Internal.Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M' : Vector Bit n)
     (rnd : Seed) : ByteVec (sigLen p) := Id.run do
   let (ρ, K, tr, s₁, s₂, t₀) := skDecode p sk                                   -- Alg. 7, step 1
@@ -54,7 +57,8 @@ def Internal.Sign (p : ParameterSet) (sk : ByteVec (skLen p)) {n : ℕ} (M' : Ve
     let y : Vector Rq (ℓ p) := ExpandMask p ρ'' κ                               -- Alg. 7, step 11
     let w := NTTInv («Â» ∘ NTT y)                                               -- Alg. 7, step 12
     let w₁ := PolyVector.HighBits p w                                           -- Alg. 7, step 13
-    «c̃» := H (μ ‖ w1Encode p w₁) («λ» p / 4)                                    -- Alg. 7, step 15
+    «c̃» := H (μ ‖ w1Encode p w₁ (PolyVector.highBits_inRange p w))              -- Alg. 7, step 15
+      («λ» p / 4)
     let c : Rq := SampleInBall p «c̃»                                            -- Alg. 7, step 16
     let «ĉ» := NTT c                                                            -- Alg. 7, step 17
     let cs₁ := NTTInv («ĉ» ∘ «ŝ₁»)                                              -- Alg. 7, step 18
@@ -87,7 +91,8 @@ def Internal.Verify (p : ParameterSet) (pk : ByteVec (pkLen p)) {n : ℕ} (M' : 
   let w'Approx := NTTInv («Â» ∘ NTT (z : Vector Rq (ℓ p))                       -- Alg. 8, step 9
     - NTT c ∘ NTT ((t₁ * (2 ^ d : ℤ) : Vector R (k p)) : Vector Rq (k p)))
   let w₁' := PolyVector.UseHint p h w'Approx                                    -- Alg. 8, step 10
-  let «c̃'» := H (μ ‖ w1Encode p w₁') («λ» p / 4)                                -- Alg. 8, step 12
+  let «c̃'» := H (μ ‖ w1Encode p w₁' (PolyVector.useHint_inRange p h w'Approx))  -- Alg. 8, step 12
+    («λ» p / 4)
   return ‖z‖∞ < γ₁ p - β p ∧ «c̃» = «c̃'»                                         -- Alg. 8, step 13
 
 /-! ## §5 ML-DSA (random bytes are explicit arguments) -/

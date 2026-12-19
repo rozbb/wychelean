@@ -75,6 +75,15 @@ private def polynomials : List (String × Rq) :=
    ("dense quadratic", Polynomial.ofFn fun i => ((i.val * i.val * 4099 + 7 * i.val + 3 : ℕ) : Zq)),
    ("all q-1", Polynomial.ofFn fun _ => (-1 : Zq))]
 
+/-- A polynomial built from natural-number coefficients at most `b` is in `[0, b]`. -/
+private theorem inRange_ofFn {f : Fin 256 → ℕ} {b : ℕ} (hf : ∀ i, f i ≤ b) :
+    (Polynomial.ofFn fun i => (f i : ℤ)).InRange 0 b := by
+  intro i hi
+  have e : (Polynomial.ofFn fun i => (f i : ℤ))[i] = (f ⟨i, hi⟩ : ℤ) := Vector.getElem_ofFn ..
+  have := hf ⟨i, hi⟩
+  rw [e]
+  omega
+
 /-- An element of `R` with coefficients spread over `[−a, b]`, both ends included. -/
 private def spread (a b : ℕ) : R :=
   Polynomial.ofFn fun i =>
@@ -100,10 +109,10 @@ public def arithmeticSuite : Suite where
       check "IntegerToBytes 0x0102 2" #v[(2 : UInt8), 1] (IntegerToBytes 0x0102 2),
       check "SimpleBitUnpack (SimpleBitPack w 1023)" true
         (let w : R := Polynomial.ofFn fun i => ((i.val * 4 + i.val / 64 : ℕ) : ℤ)
-         SimpleBitUnpack (SimpleBitPack w 1023) 1023 == w),
+         SimpleBitUnpack (SimpleBitPack w 1023 (inRange_ofFn (by omega))) 1023 == w),
       check "SimpleBitUnpack (SimpleBitPack w 43)" true
         (let w : R := Polynomial.ofFn fun i => ((i.val % 44 : ℕ) : ℤ)
-         SimpleBitUnpack (SimpleBitPack w 43) 43 == w) ] ++
+         SimpleBitUnpack (SimpleBitPack w 43 (inRange_ofFn (by omega))) 43 == w) ] ++
     ([(2, 2), (4, 4), (2 ^ 12 - 1, 2 ^ 12), (2 ^ 17 - 1, 2 ^ 17), (2 ^ 19 - 1, 2 ^ 19)].map
       fun (a, b) => check s!"BitUnpack (BitPack w {a} {b})" true
         (BitUnpack (BitPack (spread a b) a b) a b == spread a b)) ++

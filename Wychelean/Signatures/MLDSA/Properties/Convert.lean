@@ -78,9 +78,8 @@ theorem BitsToInteger_IntegerToBits (x α : ℕ) :
 theorem lt_two_pow_bitlen (b : ℕ) : b < 2 ^ bitlen b := Nat.lt_log2_self
 
 /-- Algorithm 18 inverts Algorithm 16 on polynomials with coefficients in `[0, b]`. -/
-theorem SimpleBitUnpack_SimpleBitPack (w : R) (b : ℕ)
-    (hw : ∀ (i : ℕ) (hi : i < 256), 0 ≤ w[i] ∧ w[i] ≤ b) :
-    SimpleBitUnpack (SimpleBitPack w b) b = w := by
+theorem SimpleBitUnpack_SimpleBitPack (w : R) (b : ℕ) (hw : w.InRange 0 b) :
+    SimpleBitUnpack (SimpleBitPack w b hw) b = w := by
   ext i hi
   have hb := lt_two_pow_bitlen b
   obtain ⟨h0, h1⟩ := hw i hi

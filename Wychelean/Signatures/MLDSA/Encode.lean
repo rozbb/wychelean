@@ -48,13 +48,12 @@ end Bounds
 
 open Bounds
 
-/-! ## Algorithm 22 - pkEncode(ρ, 𝐭₁)
-
-The coefficients of `𝐭₁` must be in `[0, 2^{bitlen (q−1) − d} − 1]`. -/
-def pkEncode (p : ParameterSet) (ρ : Seed) (t₁ : Vector R (k p)) : ByteVec (pkLen p) :=
+/-! ## Algorithm 22 - pkEncode(ρ, 𝐭₁) -/
+def pkEncode (p : ParameterSet) (ρ : Seed) (t₁ : Vector R (k p))
+    (ht₁ : InRange t₁ 0 (2 ^ (bitlen (q - 1) - d) - 1 : ℕ)) : ByteVec (pkLen p) :=
   let pk := ρ ‖                                                                 -- Alg. 22, step 1
-    (t₁.map fun t₁ᵢ =>                                                          -- Alg. 22, step 2
-      SimpleBitPack t₁ᵢ (2 ^ (bitlen (q - 1) - d) - 1)).flatten                 -- Alg. 22, step 3
+    (Vector.ofFn fun i : Fin (k p) =>                                           -- Alg. 22, step 2
+      SimpleBitPack t₁[i] (2 ^ (bitlen (q - 1) - d) - 1) (ht₁ i i.2)).flatten   -- Alg. 22, step 3
   pk.cast (pkLayout p).symm                                                     -- Alg. 22, step 5
 
 /-! ## Algorithm 23 - pkDecode(pk) -/
@@ -64,12 +63,11 @@ def pkDecode (p : ParameterSet) (pk : ByteVec (pkLen p)) : Seed × Vector R (k p
     SimpleBitUnpack zᵢ (2 ^ (bitlen (q - 1) - d) - 1)                           -- Alg. 23, step 3
   (ρ, t₁)                                                                       -- Alg. 23, step 5
 
-/-! ## Algorithm 24 - skEncode(ρ, K, tr, 𝐬₁, 𝐬₂, 𝐭₀)
-
-The coefficients of `𝐬₁` and `𝐬₂` must be in `[−η, η]`, those of `𝐭₀` in
-`[−2^{d−1} + 1, 2^{d−1}]`. -/
+/-! ## Algorithm 24 - skEncode(ρ, K, tr, 𝐬₁, 𝐬₂, 𝐭₀) -/
 def skEncode (p : ParameterSet) (ρ K : Seed) (tr : ByteVec 64) (s₁ : Vector R (ℓ p))
-    (s₂ t₀ : Vector R (k p)) : ByteVec (skLen p) :=
+    (s₂ t₀ : Vector R (k p)) (_ : InRange s₁ (-(η p : ℤ)) (η p))
+    (_ : InRange s₂ (-(η p : ℤ)) (η p))
+    (_ : InRange t₀ (-((2 ^ (d - 1) - 1 : ℕ) : ℤ)) (2 ^ (d - 1) : ℕ)) : ByteVec (skLen p) :=
   let sk := ρ ‖ K ‖ tr                                                          -- Alg. 24, step 1
   let sk := sk ‖ (s₁.map fun s₁ᵢ =>                                             -- Alg. 24, step 2
     BitPack s₁ᵢ (η p) (η p)).flatten                                            -- Alg. 24, step 3
@@ -118,13 +116,12 @@ def sigDecode (p : ParameterSet) (σ : ByteVec (sigLen p)) :
   let h := HintBitUnpack p y                                                    -- Alg. 27, step 5
   («c̃», z, h)                                                                   -- Alg. 27, step 6
 
-/-! ## Algorithm 28 - w1Encode(𝐰₁)
-
-The coefficients of `𝐰₁` must be in `[0, (q − 1)/(2γ₂) − 1]`. -/
-def w1Encode (p : ParameterSet) (w₁ : Vector R (k p)) :
+/-! ## Algorithm 28 - w1Encode(𝐰₁) -/
+def w1Encode (p : ParameterSet) (w₁ : Vector R (k p))
+    (hw₁ : InRange w₁ 0 ((q - 1) / (2 * γ₂ p) - 1 : ℕ)) :
     ByteVec (32 * k p * bitlen ((q - 1) / (2 * γ₂ p) - 1)) :=
-  let «w̃₁» := (w₁.map fun w₁ᵢ =>                                                -- Alg. 28, steps 1–2
-    SimpleBitPack w₁ᵢ ((q - 1) / (2 * γ₂ p) - 1)).flatten                       -- Alg. 28, step 3
+  let «w̃₁» := (Vector.ofFn fun i : Fin (k p) =>                                 -- Alg. 28, steps 1–2
+    SimpleBitPack w₁[i] ((q - 1) / (2 * γ₂ p) - 1) (hw₁ i i.2)).flatten         -- Alg. 28, step 3
   «w̃₁».cast (by ring)                                                           -- Alg. 28, step 5
 
 end Wychelean.Signatures.MLDSA

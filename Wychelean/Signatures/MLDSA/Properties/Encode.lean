@@ -53,16 +53,13 @@ theorem cast_append {α : Type} {a a' b : ℕ} (x : Vector α a) (y : Vector α 
     x.cast e ‖ y = (x ‖ y).cast (by omega) := by
   subst e; rfl
 
-/-- Every coefficient of every polynomial of `v` lies in `[a, b]`. -/
-def InRange {n : ℕ} (v : Vector R n) (a b : ℤ) : Prop :=
-  ∀ (j : ℕ) (hj : j < n) (i : ℕ) (hi : i < 256), a ≤ v[j][i] ∧ v[j][i] ≤ b
-
 theorem map_simpleBitUnpack_simpleBitPack {n : ℕ} (v : Vector R n) (b : ℕ)
     (h : InRange v 0 b) :
-    v.map ((fun z => SimpleBitUnpack z b) ∘ fun w => SimpleBitPack w b) = v := by
+    (Vector.ofFn fun i : Fin n => SimpleBitPack v[i] b (h i i.2)).map
+      (fun z => SimpleBitUnpack z b) = v := by
   ext j hj : 1
-  rw [Vector.getElem_map]
-  exact SimpleBitUnpack_SimpleBitPack _ _ (h j hj)
+  rw [Vector.getElem_map, Vector.getElem_ofFn]
+  exact SimpleBitUnpack_SimpleBitPack _ _ _
 
 theorem map_bitUnpack_bitPack {n : ℕ} (v : Vector R n) (a b : ℕ)
     (h : InRange v (-(a : ℤ)) b) :
@@ -74,9 +71,9 @@ theorem map_bitUnpack_bitPack {n : ℕ} (v : Vector R n) (a b : ℕ)
 /-- Algorithm 23 inverts Algorithm 22. -/
 theorem pkDecode_pkEncode (p : ParameterSet) (ρ : Seed) (t₁ : Vector R (k p))
     (h : InRange t₁ 0 (2 ^ (bitlen (q - 1) - d) - 1 : ℕ)) :
-    pkDecode p (pkEncode p ρ t₁) = (ρ, t₁) := by
+    pkDecode p (pkEncode p ρ t₁ h) = (ρ, t₁) := by
   simp only [pkDecode, pkEncode, Vector.cast_cast, Vector.cast_rfl, split_append,
-    unflatten_flatten, Vector.map_map]
+    unflatten_flatten]
   rw [map_simpleBitUnpack_simpleBitPack _ _ h]
 
 /-- Algorithm 25 inverts Algorithm 24. -/
@@ -84,7 +81,7 @@ theorem skDecode_skEncode (p : ParameterSet) (ρ K : Seed) (tr : ByteVec 64)
     (s₁ : Vector R (ℓ p)) (s₂ t₀ : Vector R (k p))
     (h₁ : InRange s₁ (-(η p : ℤ)) (η p)) (h₂ : InRange s₂ (-(η p : ℤ)) (η p))
     (h₀ : InRange t₀ (-((2 ^ (d - 1) - 1 : ℕ) : ℤ)) (2 ^ (d - 1) : ℕ)) :
-    skDecode p (skEncode p ρ K tr s₁ s₂ t₀) = (ρ, K, tr, s₁, s₂, t₀) := by
+    skDecode p (skEncode p ρ K tr s₁ s₂ t₀ h₁ h₂ h₀) = (ρ, K, tr, s₁, s₂, t₀) := by
   simp only [skDecode, skEncode, Vector.cast_cast, append_assoc, append_cast, cast_append,
     splits_cast, splits_append, splits_singleton, Vector.cast_rfl,
     unflatten_flatten, Vector.map_map]

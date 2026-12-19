@@ -1,6 +1,7 @@
 module
 
 public import Wychelean.Signatures.MLDSA.Round
+public import Wychelean.Signatures.MLDSA.Encode
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Tactic.SplitIfs
 
@@ -12,6 +13,13 @@ bits of a perturbed value. -/
 namespace Wychelean.Signatures.MLDSA
 
 open scoped Wychelean.Notations
+
+theorem Polynomial.getElem_map {α β : Type} (f : α → β) (w : Polynomial α) (j : ℕ)
+    (hj : j < 256) : (w.map f)[j] = f w[j] := Vector.getElem_map ..
+
+theorem Polynomial.getElem_zipWith {α β γ : Type} (f : α → β → γ) (v : Polynomial α)
+    (w : Polynomial β) (j : ℕ) (hj : j < 256) : (v.zipWith f w)[j] = f v[j] w[j] :=
+  Vector.getElem_zipWith ..
 
 /-- `r mod± α` on integers, with the reduction written out. -/
 theorem modPM_int (m : ℤ) (α : ℕ) :
@@ -56,6 +64,43 @@ theorem power2Round_fst (r : Zq) :
   generalize (r.val : ℤ) = x at h0 h1 ⊢
   norm_num
   split_ifs <;> omega
+
+theorem power2Round_getElem {n : ℕ} (t : Vector Rq n) (i : ℕ) (hi : i < n) (j : ℕ)
+    (hj : j < 256) :
+    (PolyVector.Power2Round t).1[i][j] = (Power2Round t[i][j]).1 ∧
+      (PolyVector.Power2Round t).2[i][j] = (Power2Round t[i][j]).2 := by
+  simp only [PolyVector.Power2Round, Polynomial.Power2Round, Vector.getElem_map]
+  rw [Polynomial.getElem_map _ _ _ hj, Polynomial.getElem_map _ _ _ hj]
+  exact ⟨rfl, rfl⟩
+
+/-- `𝐭₁` is in the range that `pkEncode` packs. -/
+theorem power2Round_fst_inRange {n : ℕ} (t : Vector Rq n) :
+    InRange (PolyVector.Power2Round t).1 0 (2 ^ (bitlen (q - 1) - d) - 1 : ℕ) := by
+  intro i hi j hj
+  rw [(power2Round_getElem t i hi j hj).1]
+  have h := power2Round_fst t[i][j]
+  have e : ((2 ^ (bitlen (q - 1) - d) - 1 : ℕ) : ℤ) = 1023 := by decide
+  rw [e]
+  exact h
+
+/-- `𝐭₀` is in the range that `skEncode` packs. -/
+theorem power2Round_snd_inRange {n : ℕ} (t : Vector Rq n) :
+    InRange (PolyVector.Power2Round t).2 (-((2 ^ (d - 1) - 1 : ℕ) : ℤ)) (2 ^ (d - 1) : ℕ) := by
+  intro i hi j hj
+  rw [(power2Round_getElem t i hi j hj).2]
+  have h := power2Round_snd t[i][j]
+  norm_num at h ⊢
+  omega
+
+/-- `(𝐭₁, 𝐭₀) = Power2Round(𝐭)` are in the ranges that `pkEncode` and `skEncode` pack. -/
+theorem power2Round_inRange {n : ℕ} {t : Vector Rq n} {t₁ t₀ : Vector R n}
+    (ht : PolyVector.Power2Round t = (t₁, t₀)) :
+    InRange t₁ 0 (2 ^ (bitlen (q - 1) - d) - 1 : ℕ) ∧
+      InRange t₀ (-((2 ^ (d - 1) - 1 : ℕ) : ℤ)) (2 ^ (d - 1) : ℕ) := by
+  have h₁ := power2Round_fst_inRange t
+  have h₀ := power2Round_snd_inRange t
+  rw [ht] at h₁ h₀
+  exact ⟨h₁, h₀⟩
 
 /-! ### Algorithm 36 -/
 
@@ -115,6 +160,27 @@ theorem useHint_range (p : ParameterSet) (h : Bit) (r : Zq) :
   simp only [UseHint, Decompose, modPM_int, Id.run, pure]
   generalize (r.val : ℤ) = x at h0 h1 ⊢
   cases p <;> norm_num <;> split_ifs <;> omega
+
+/-- `𝐰₁ = HighBits(𝐰)` is in the range that `w1Encode` packs. -/
+theorem PolyVector.highBits_inRange (p : ParameterSet) {n : ℕ} (w : Vector Rq n) :
+    InRange (PolyVector.HighBits p w) 0 ((q - 1) / (2 * γ₂ p) - 1 : ℕ) := by
+  intro j hj i hi
+  have e : (PolyVector.HighBits p w)[j][i] = MLDSA.HighBits p w[j][i] := by
+    simp only [PolyVector.HighBits, Vector.getElem_map]
+    exact Vector.getElem_map ..
+  rw [e]
+  exact highBits_range p _
+
+/-- `𝐰₁' = UseHint(𝐡, 𝐰')` is in the range that `w1Encode` packs. -/
+theorem PolyVector.useHint_inRange (p : ParameterSet) {n : ℕ} (h : Vector R₂ n)
+    (w : Vector Rq n) :
+    InRange (PolyVector.UseHint p h w) 0 ((q - 1) / (2 * γ₂ p) - 1 : ℕ) := by
+  intro j hj i hi
+  have e : (PolyVector.UseHint p h w)[j][i] = MLDSA.UseHint p h[j][i] w[j][i] := by
+    simp only [PolyVector.UseHint, Vector.getElem_zipWith]
+    exact Vector.getElem_zipWith ..
+  rw [e]
+  exact useHint_range p _ _
 
 /-- `HighBits` in closed form. -/
 theorem highBits_eq (p : ParameterSet) (r : Zq) :

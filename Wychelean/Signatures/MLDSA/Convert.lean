@@ -79,10 +79,16 @@ def CoeffFromHalfByte (p : ParameterSet) (b : ℕ) : Option (BoundedCoeff p) :=
     if h : η p = 4 ∧ b < 9 then some ⟨4 - b, by omega⟩                          -- Alg. 15, step 3
     else none                                                                   -- Alg. 15, step 4
 
-/-! ## Algorithm 16 - SimpleBitPack(w, b)
+/-- Every coefficient of `w` lies in `[a, b]`. -/
+def Polynomial.InRange (w : R) (a b : ℤ) : Prop :=
+  ∀ (i : ℕ) (hi : i < 256), a ≤ w[i] ∧ w[i] ≤ b
 
-The coefficients of `w` must be in `[0, b]`. -/
-def SimpleBitPack (w : R) (b : ℕ) : ByteVec (32 * bitlen b) :=
+/-- Every coefficient of every polynomial of `v` lies in `[a, b]`. -/
+def InRange {n : ℕ} (v : Vector R n) (a b : ℤ) : Prop :=
+  ∀ (j : ℕ) (hj : j < n) (i : ℕ) (hi : i < 256), a ≤ v[j][i] ∧ v[j][i] ≤ b
+
+/-! ## Algorithm 16 - SimpleBitPack(w, b) -/
+def SimpleBitPack (w : R) (b : ℕ) (_ : w.InRange 0 b) : ByteVec (32 * bitlen b) :=
   let z := (Vector.ofFn fun i : Fin 256 =>                                      -- Alg. 16, steps 1–2
     IntegerToBits w[i].toNat (bitlen b)).flatten                                -- Alg. 16, step 3
   bitsToBytes (z.cast (by omega))                                               -- Alg. 16, step 5
@@ -126,7 +132,8 @@ def HintBitPack (p : ParameterSet) (h : Vector R₂ (k p)) : ByteVec (ω p + k p
 /-! ## Algorithm 21 - HintBitUnpack(y) -/
 def HintBitUnpack (p : ParameterSet) (y : ByteVec (ω p + k p)) : Option (Vector R₂ (k p)) :=
   Id.run do
-  let mut h : Utils.Linear.Mat Bit (k p) 256 := Vector.replicate _ (Vector.replicate _ 0)  -- Alg. 21, step 1
+  let mut h : Utils.Linear.Mat Bit (k p) 256 :=                                 -- Alg. 21, step 1
+    Vector.replicate _ (Vector.replicate _ 0)
   let mut Index := 0                                                            -- Alg. 21, step 2
   for hi : i in [0:k p] do                                                      -- Alg. 21, step 3
     if hy : y[ω p + i].toNat < Index ∨ y[ω p + i].toNat > ω p then              -- Alg. 21, step 4

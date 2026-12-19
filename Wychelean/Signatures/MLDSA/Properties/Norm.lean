@@ -13,13 +13,6 @@ namespace Wychelean.Signatures.MLDSA
 open Wychelean
 open scoped Wychelean.Notations
 
-theorem Polynomial.getElem_map {α β : Type} (f : α → β) (w : Polynomial α) (j : ℕ)
-    (hj : j < 256) : (w.map f)[j] = f w[j] := Vector.getElem_map ..
-
-theorem Polynomial.getElem_zipWith {α β γ : Type} (f : α → β → γ) (v : Polynomial α)
-    (w : Polynomial β) (j : ℕ) (hj : j < 256) : (v.zipWith f w)[j] = f v[j] w[j] :=
-  Vector.getElem_zipWith ..
-
 /-! ### The infinity norm -/
 
 theorem foldl_max_le {α : Type} [InfNorm α] (l : List α) (init : ℕ) :

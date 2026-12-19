@@ -81,33 +81,6 @@ theorem useHint_makeHint_vector (p : ParameterSet) {n : ℕ} (w cs₂ ct₀ : Ve
 
 /-! ### Key generation -/
 
-theorem power2Round_getElem {n : ℕ} (t : Vector Rq n) (i : ℕ) (hi : i < n) (j : ℕ)
-    (hj : j < 256) :
-    (PolyVector.Power2Round t).1[i][j] = (Power2Round t[i][j]).1 ∧
-      (PolyVector.Power2Round t).2[i][j] = (Power2Round t[i][j]).2 := by
-  simp only [PolyVector.Power2Round, Polynomial.Power2Round, Vector.getElem_map]
-  rw [Polynomial.getElem_map _ _ _ hj, Polynomial.getElem_map _ _ _ hj]
-  exact ⟨rfl, rfl⟩
-
-/-- `𝐭₁` is in the range that `pkEncode` packs. -/
-theorem power2Round_fst_inRange {n : ℕ} (t : Vector Rq n) :
-    InRange (PolyVector.Power2Round t).1 0 (2 ^ (bitlen (q - 1) - d) - 1 : ℕ) := by
-  intro i hi j hj
-  rw [(power2Round_getElem t i hi j hj).1]
-  have h := power2Round_fst t[i][j]
-  have e : ((2 ^ (bitlen (q - 1) - d) - 1 : ℕ) : ℤ) = 1023 := by decide
-  rw [e]
-  exact h
-
-/-- `𝐭₀` is in the range that `skEncode` packs. -/
-theorem power2Round_snd_inRange {n : ℕ} (t : Vector Rq n) :
-    InRange (PolyVector.Power2Round t).2 (-((2 ^ (d - 1) - 1 : ℕ) : ℤ)) (2 ^ (d - 1) : ℕ) := by
-  intro i hi j hj
-  rw [(power2Round_getElem t i hi j hj).2]
-  have h := power2Round_snd t[i][j]
-  norm_num at h ⊢
-  omega
-
 /-- `𝐭₁ ⋅ 2^d + 𝐭₀ = 𝐭` in `R_q`. -/
 theorem power2Round_cast {n : ℕ} (t : Vector Rq n) :
     ((((PolyVector.Power2Round t).1 * (2 ^ d : ℤ) : Vector R n)) : Vector Rq n) +
@@ -133,8 +106,8 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
     let t := NTTInv (ExpandA p ρ ∘ NTT (s₁ : Vector Rq (ℓ p))) + (s₂ : Vector Rq (k p))
     let t₁ := (PolyVector.Power2Round t).1
     let t₀ := (PolyVector.Power2Round t).2
-    let pk := pkEncode p ρ t₁
-    let sk := skEncode p ρ K (H pk 64) s₁ s₂ t₀
+    let pk := pkEncode p ρ t₁ (power2Round_fst_inRange t)
+    let sk := skEncode p ρ K (H pk 64) s₁ s₂ t₀ hs₁ hs₂ (power2Round_snd_inRange t)
     let μ := H.bits (bytesToBits (H pk 64) ‖ M') 64
     let step := Sign.step p (ExpandA p ρ) (NTT (s₁ : Vector Rq (ℓ p)))
       (NTT (s₂ : Vector Rq (k p))) (NTT (t₀ : Vector Rq (k p))) μ (H (K ‖ rnd ‖ μ) 64)
@@ -165,14 +138,14 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
   clear hc hc' ha hlt
   generalize (ExpandMask p (H (K ‖ rnd ‖ μ) 64) (step^[b] init).1 : Vector Rq (ℓ p)) = y at *
   generalize hcdef : (SampleInBall p (H (μ ‖ w1Encode p (PolyVector.HighBits p
-    (NTTInv (ExpandA p ρ ∘ NTT y)))) («λ» p / 4)) : Rq) = c at *
+    (NTTInv (ExpandA p ρ ∘ NTT y))) (PolyVector.highBits_inRange p _)) («λ» p / 4)) : Rq) = c at *
   have hhint := HintBitUnpack_HintBitPack p h hones
   subst hz hh
   unfold Internal.Verify
   rw [pkDecode_pkEncode p ρ t₁ (power2Round_fst_inRange t),
     sigDecode_sigEncode p _ _ _ (inRange_modPM p _ (lt_of_lt_of_le hzn (Nat.sub_le _ _))), hhint]
   dsimp only
-  rw [cast_modPM, norm_modPM, hcdef]
+  simp only [cast_modPM, norm_modPM, hcdef]
   have hT : ((t₁ * (2 ^ d : ℤ) : Vector R (k p)) : Vector Rq (k p)) + (t₀ : Vector Rq (k p)) =
       NTTInv (ExpandA p ρ ∘ NTT (s₁ : Vector Rq (ℓ p))) + (s₂ : Vector Rq (k p)) :=
     power2Round_cast t
@@ -192,7 +165,7 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
       rw [Polynomial.getElem_map _ _ _ hj]
     rw [he] at hle
     omega
-  rw [wApprox_eq _ _ y _ _ _ c hT, useHint_makeHint_vector p _ _ _ (β p) h1 hβ h3]
+  simp only [wApprox_eq _ _ y _ _ _ c hT, useHint_makeHint_vector p _ _ _ (β p) h1 hβ h3]
   simp [hzn, μ]
 
 /-- Some attempt of Algorithm 7 is accepted, under the key pair of Algorithm 6 for `ξ`. -/

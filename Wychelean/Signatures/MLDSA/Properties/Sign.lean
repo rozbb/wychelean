@@ -50,7 +50,7 @@ def Sign.step (p : ParameterSet) («Â» : Mat Tq (k p) (ℓ p)) («ŝ₁» : Ve
   let y : Vector Rq (ℓ p) := ExpandMask p ρ'' κ
   let w := NTTInv («Â» ∘ NTT y)
   let w₁ := PolyVector.HighBits p w
-  let «c̃» := H (μ ‖ w1Encode p w₁) («λ» p / 4)
+  let «c̃» := H (μ ‖ w1Encode p w₁ (PolyVector.highBits_inRange p w)) («λ» p / 4)
   let c : Rq := SampleInBall p «c̃»
   let «ĉ» := NTT c
   let cs₁ := NTTInv («ĉ» ∘ «ŝ₁»)
@@ -97,7 +97,8 @@ theorem Sign.step_some (p : ParameterSet) («Â» : Mat Tq (k p) (ℓ p)) («ŝ�
     (hs : (Sign.step p «Â» «ŝ₁» «ŝ₂» «t̂₀» μ ρ'' s).2.1 = some (z, h)) :
     let y : Vector Rq (ℓ p) := ExpandMask p ρ'' s.1
     let w := NTTInv («Â» ∘ NTT y)
-    let «c̃» := H (μ ‖ w1Encode p (PolyVector.HighBits p w)) («λ» p / 4)
+    let «c̃» := H (μ ‖ w1Encode p (PolyVector.HighBits p w)
+      (PolyVector.highBits_inRange p w)) («λ» p / 4)
     let «ĉ» := NTT (SampleInBall p «c̃» : Rq)
     let cs₂ := NTTInv («ĉ» ∘ «ŝ₂»)
     let ct₀ := NTTInv («ĉ» ∘ «t̂₀»)

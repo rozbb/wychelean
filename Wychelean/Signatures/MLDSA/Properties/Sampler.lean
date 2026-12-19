@@ -1,6 +1,8 @@
 module
 
-public import Wychelean.Signatures.MLDSA.Properties.Challenge
+public import Wychelean.Signatures.MLDSA.Sample
+public import Wychelean.Signatures.MLDSA.Convert
+public import Mathlib.Tactic.SplitIfs
 
 /-! FIPS 204 §7.3: the secret vectors of Algorithm 33 have coefficients in `[−η, η]`. -/
 
@@ -10,6 +12,26 @@ namespace Wychelean.Signatures.MLDSA
 
 open Wychelean Wychelean.Hashes
 open scoped Wychelean.Notations
+
+/-- A `for` loop over a list whose body never exits early maintains an invariant indexed by the
+number of iterations. -/
+theorem forIn'_list_invariant {α β : Type} (P : ℕ → β → Prop) (l : List α) (init : β)
+    (f : (a : α) → a ∈ l → β → Id (ForInStep β)) (n : ℕ) (h0 : P n init)
+    (hstep : ∀ a h b m, P m b → ∃ b', f a h b = ForInStep.yield b' ∧ P (m + 1) b') :
+    P (n + l.length) (forIn' (m := Id) l init f) := by
+  induction l generalizing init n with
+  | nil => exact h0
+  | cons a l ih =>
+    obtain ⟨b', hb, hP⟩ := hstep a List.mem_cons_self init n h0
+    rw [List.forIn'_cons]
+    change P _ (match f a List.mem_cons_self init with
+      | ForInStep.done b => b
+      | ForInStep.yield b => forIn' (m := Id) l b fun a' m b => f a' (List.mem_cons_of_mem a m) b)
+    rw [hb]
+    have := ih b' (fun a' m b => f a' (List.mem_cons_of_mem a m) b) (n + 1) hP
+      (fun a' h b m => hstep a' _ b m)
+    rw [List.length_cons, ← Nat.add_assoc, Nat.add_right_comm]
+    exact this
 
 /-! ### Algorithm 15 -/
 
@@ -66,5 +88,13 @@ theorem ExpandS_range (p : ParameterSet) (ρ : ByteVec 64) :
     have hmem := List.mem_range'_1.1 ha
     simp only [Std.Legacy.Range.size] at hmem
     exact hv.set _ (by omega) _ (RejBoundedPoly_range p _)
+
+/-- `(𝐬₁, 𝐬₂) = ExpandS(ρ)` have coefficients in `[−η, η]`, the range that `skEncode` packs. -/
+theorem ExpandS_inRange (p : ParameterSet) {ρ : ByteVec 64} {s₁ : Vector R (ℓ p)}
+    {s₂ : Vector R (k p)} (hs : ExpandS p ρ = (s₁, s₂)) :
+    InRange s₁ (-(η p : ℤ)) (η p) ∧ InRange s₂ (-(η p : ℤ)) (η p) := by
+  have h := ExpandS_range p ρ
+  rw [hs] at h
+  exact h
 
 end Wychelean.Signatures.MLDSA

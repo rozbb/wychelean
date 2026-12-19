@@ -2,6 +2,7 @@ module
 
 public import Wychelean.Signatures.MLDSA.Properties.Linear
 public import Wychelean.Signatures.MLDSA.Properties.Norm
+public import Wychelean.Signatures.MLDSA.Properties.Sampler
 public import Wychelean.Signatures.MLDSA.Sample
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -58,26 +59,6 @@ theorem ell1_step (c : Vector ℤ 256) (i j : ℕ) (hi : i < 256) (hj : j < 256)
 theorem natAbs_neg_one_pow (n : ℕ) : ((-1 : ℤ) ^ n).natAbs = 1 := by
   rw [Int.natAbs_pow]
   simp
-
-/-- A `for` loop over a list whose body never exits early maintains an invariant indexed by the
-number of iterations. -/
-theorem forIn'_list_invariant {α β : Type} (P : ℕ → β → Prop) (l : List α) (init : β)
-    (f : (a : α) → a ∈ l → β → Id (ForInStep β)) (n : ℕ) (h0 : P n init)
-    (hstep : ∀ a h b m, P m b → ∃ b', f a h b = ForInStep.yield b' ∧ P (m + 1) b') :
-    P (n + l.length) (forIn' (m := Id) l init f) := by
-  induction l generalizing init n with
-  | nil => exact h0
-  | cons a l ih =>
-    obtain ⟨b', hb, hP⟩ := hstep a List.mem_cons_self init n h0
-    rw [List.forIn'_cons]
-    change P _ (match f a List.mem_cons_self init with
-      | ForInStep.done b => b
-      | ForInStep.yield b => forIn' (m := Id) l b fun a' m b => f a' (List.mem_cons_of_mem a m) b)
-    rw [hb]
-    have := ih b' (fun a' m b => f a' (List.mem_cons_of_mem a m) b) (n + 1) hP
-      (fun a' h b m => hstep a' _ b m)
-    rw [List.length_cons, ← Nat.add_assoc, Nat.add_right_comm]
-    exact this
 
 set_option maxRecDepth 8192 in
 /-- Algorithm 29: the absolute values of the coefficients of the challenge sum to at most `τ`. -/
