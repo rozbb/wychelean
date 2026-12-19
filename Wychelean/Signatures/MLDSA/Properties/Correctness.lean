@@ -199,9 +199,8 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
 def Internal.Accepts (p : ParameterSet) (ξ : Seed) {n : ℕ} (M' : Vector Bit n) (rnd : Seed) :
     Prop :=
   let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128
-  let ρ : Seed := slice seed 0 32
-  let K : Seed := slice seed 96 32
-  let s := ExpandS p (slice seed 32 64)
+  let (ρ, ρ', K) := splits seed [32, 64, 32]
+  let s := ExpandS p ρ'
   let t := NTTInv (ExpandA p ρ ∘ NTT (s.1 : Vector Rq (ℓ p))) + (s.2 : Vector Rq (k p))
   let t₀ := (PolyVector.Power2Round t).2
   let μ := H.bits (bytesToBits (H (Internal.KeyGen p ξ).1 64) ‖ M') 64
@@ -216,8 +215,13 @@ theorem Internal.verify_sign_keyGen (p : ParameterSet) (ξ : Seed) {n : ℕ} (M'
     (rnd : Seed) (ha : Internal.Accepts p ξ M' rnd) :
     Internal.Verify p (Internal.KeyGen p ξ).1 M' (Internal.Sign p (Internal.KeyGen p ξ).2 M' rnd) =
       true := by
-  obtain ⟨hs₁, hs₂⟩ := ExpandS_range p
-    (slice (H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128) 32 64)
+  unfold Internal.Accepts at ha
+  unfold Internal.KeyGen at ha ⊢
+  dsimp only at ha ⊢
+  generalize splits (H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128)
+    [32, 64, 32] = x at ha ⊢
+  obtain ⟨ρ, ρ', K⟩ := x
+  obtain ⟨hs₁, hs₂⟩ := ExpandS_range p ρ'
   exact Internal.verify_sign p _ _ _ _ M' rnd hs₁ hs₂ ha
 
 /-- FIPS 204 §5: `ML-DSA.Verify` accepts what `ML-DSA.Sign` returns under the key pair of

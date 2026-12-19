@@ -25,8 +25,7 @@ open NTTVector (NTTInv)
 /-! ## §6.1 Algorithm 6 - ML-DSA.KeyGen_internal(ξ) -/
 def Internal.KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVec (skLen p) :=
   let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128       -- Alg. 6, step 1
-  let (ρ, ρ', K) : Seed × ByteVec 64 × Seed :=
-    (slice seed 0 32, slice seed 32 64, slice seed 96 32)
+  let (ρ, ρ', K) := splits seed [32, 64, 32]                                    -- Alg. 6, step 2
   let «Â» := ExpandA p ρ                                                        -- Alg. 6, step 3
   let (s₁, s₂) := ExpandS p ρ'                                                  -- Alg. 6, step 4
   let t := NTTInv («Â» ∘ NTT (s₁ : Vector Rq (ℓ p))) + (s₂ : Vector Rq (k p))   -- Alg. 6, step 5

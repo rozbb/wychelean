@@ -84,12 +84,8 @@ def skEncode (p : ParameterSet) (ρ K : Seed) (tr : ByteVec 64) (s₁ : Vector R
 The coefficients of `𝐬₁` and `𝐬₂` may lie outside `[−η, η]` if the input is malformed. -/
 def skDecode (p : ParameterSet) (sk : ByteVec (skLen p)) :
     Seed × Seed × ByteVec 64 × Vector R (ℓ p) × Vector R (k p) × Vector R (k p) :=
-  let (sk, w) := split (sk.cast (skLayout p))                                   -- Alg. 25, step 1
-    (32 + 32 + 64 + ℓ p * sLen p + k p * sLen p) (k p * t₀Len)
-  let (sk, z) := split sk (32 + 32 + 64 + ℓ p * sLen p) (k p * sLen p)
-  let (sk, y) := split sk (32 + 32 + 64) (ℓ p * sLen p)
-  let (sk, tr) := split sk (32 + 32) 64
-  let (ρ, K) := split sk 32 32
+  let (ρ, K, tr, y, z, w) := splits (sk.cast (skLayout p))                      -- Alg. 25, step 1
+    [32, 32, 64, ℓ p * sLen p, k p * sLen p, k p * t₀Len]
   let s₁ := y.unflatten.map fun yᵢ =>                                           -- Alg. 25, step 2
     BitUnpack yᵢ (η p) (η p)                                                    -- Alg. 25, step 3
   let s₂ := z.unflatten.map fun zᵢ =>                                           -- Alg. 25, step 5
@@ -115,9 +111,8 @@ def sigEncode (p : ParameterSet) («c̃» : ByteVec («λ» p / 4)) (z : Vector 
 The hint is `none` when it was not properly encoded (`⊥`). -/
 def sigDecode (p : ParameterSet) (σ : ByteVec (sigLen p)) :
     ByteVec («λ» p / 4) × Vector R (ℓ p) × Option (Vector R₂ (k p)) :=
-  let (σ, y) := split (σ.cast (sigLayout p))                                    -- Alg. 27, step 1
-    («λ» p / 4 + ℓ p * zLen p) (ω p + k p)
-  let («c̃», x) := split σ («λ» p / 4) (ℓ p * zLen p)
+  let («c̃», x, y) := splits (σ.cast (sigLayout p))                              -- Alg. 27, step 1
+    [«λ» p / 4, ℓ p * zLen p, ω p + k p]
   let z := x.unflatten.map fun xᵢ =>                                            -- Alg. 27, step 2
     BitUnpack xᵢ (γ₁ p - 1) (γ₁ p)                                              -- Alg. 27, step 3
   let h := HintBitUnpack p y                                                    -- Alg. 27, step 5
