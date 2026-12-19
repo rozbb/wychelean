@@ -27,21 +27,34 @@ def H.bits {n : ℕ} (str : Vector Bit n) (ℓ : ℕ) : ByteVec ℓ :=
 
 `Finalize` appends the SHAKE padding before the first `Squeeze`. -/
 
-def H.Init := SHA3.SHAKE256.init
+/-- The state of H while absorbing input. -/
+abbrev H.AbsorbState : Type := SHA3.Incremental.sponge.absorbingState (SHA3.Internal.b - 512)
+/-- The state of H while squeezing output. -/
+abbrev H.SqueezeState : Type := SHA3.Incremental.sponge.squeezingState (SHA3.Internal.b - 512)
+/-- The state of G while absorbing input. -/
+abbrev G.AbsorbState : Type := SHA3.Incremental.sponge.absorbingState (SHA3.Internal.b - 256)
+/-- The state of G while squeezing output. -/
+abbrev G.SqueezeState : Type := SHA3.Incremental.sponge.squeezingState (SHA3.Internal.b - 256)
 
-def H.Absorb {n : ℕ} ctx (str : ByteVec n) := SHA3.SHAKE256.absorb ctx str
+def H.Init : H.AbsorbState := SHA3.SHAKE256.init
 
-def H.Finalize ctx := SHA3.SHAKE256.finalize ctx
+def H.Absorb {n : ℕ} (ctx : H.AbsorbState) (str : ByteVec n) : H.AbsorbState :=
+  SHA3.SHAKE256.absorb ctx str
 
-def H.Squeeze ctx (ℓ : ℕ) := SHA3.SHAKE256.squeeze ctx ℓ
+def H.Finalize (ctx : H.AbsorbState) : H.SqueezeState := SHA3.SHAKE256.finalize ctx
 
-def G.Init := SHA3.SHAKE128.init
+def H.Squeeze (ctx : H.SqueezeState) (ℓ : ℕ) : H.SqueezeState × ByteVec ℓ :=
+  SHA3.SHAKE256.squeeze ctx ℓ
 
-def G.Absorb {n : ℕ} ctx (str : ByteVec n) := SHA3.SHAKE128.absorb ctx str
+def G.Init : G.AbsorbState := SHA3.SHAKE128.init
 
-def G.Finalize ctx := SHA3.SHAKE128.finalize ctx
+def G.Absorb {n : ℕ} (ctx : G.AbsorbState) (str : ByteVec n) : G.AbsorbState :=
+  SHA3.SHAKE128.absorb ctx str
 
-def G.Squeeze ctx (ℓ : ℕ) := SHA3.SHAKE128.squeeze ctx ℓ
+def G.Finalize (ctx : G.AbsorbState) : G.SqueezeState := SHA3.SHAKE128.finalize ctx
+
+def G.Squeeze (ctx : G.SqueezeState) (ℓ : ℕ) : G.SqueezeState × ByteVec ℓ :=
+  SHA3.SHAKE128.squeeze ctx ℓ
 
 /-! ## Algorithm 29 - SampleInBall(ρ) -/
 def SampleInBall (p : ParameterSet) (ρ : ByteVec («λ» p / 4)) : R := Id.run do

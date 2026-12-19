@@ -63,11 +63,12 @@ def pkDecode (p : ParameterSet) (pk : ByteVec (pkLen p)) : Seed × Vector R (k p
     SimpleBitUnpack zᵢ (2 ^ (bitlen (q - 1) - d) - 1)                           -- Alg. 23, step 3
   (ρ, t₁)                                                                       -- Alg. 23, step 5
 
-/-! ## Algorithm 24 - skEncode(ρ, K, tr, 𝐬₁, 𝐬₂, 𝐭₀) -/
+/-! ## Algorithm 24 - skEncode(ρ, K, tr, 𝐬₁, 𝐬₂, 𝐭₀)
+
+The coefficients of `𝐬₁` and `𝐬₂` must be in `[−η, η]`, those of `𝐭₀` in
+`[−2^{d−1} + 1, 2^{d−1}]`. -/
 def skEncode (p : ParameterSet) (ρ K : Seed) (tr : ByteVec 64) (s₁ : Vector R (ℓ p))
-    (s₂ t₀ : Vector R (k p)) (_ : InRange s₁ (-(η p : ℤ)) (η p))
-    (_ : InRange s₂ (-(η p : ℤ)) (η p))
-    (_ : InRange t₀ (-((2 ^ (d - 1) - 1 : ℕ) : ℤ)) (2 ^ (d - 1) : ℕ)) : ByteVec (skLen p) :=
+    (s₂ t₀ : Vector R (k p)) : ByteVec (skLen p) :=
   let sk := ρ ‖ K ‖ tr                                                          -- Alg. 24, step 1
   let sk := sk ‖ (s₁.map fun s₁ᵢ =>                                             -- Alg. 24, step 2
     BitPack s₁ᵢ (η p) (η p)).flatten                                            -- Alg. 24, step 3

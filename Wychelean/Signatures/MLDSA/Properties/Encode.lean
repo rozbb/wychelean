@@ -81,7 +81,7 @@ theorem skDecode_skEncode (p : ParameterSet) (ρ K : Seed) (tr : ByteVec 64)
     (s₁ : Vector R (ℓ p)) (s₂ t₀ : Vector R (k p))
     (h₁ : InRange s₁ (-(η p : ℤ)) (η p)) (h₂ : InRange s₂ (-(η p : ℤ)) (η p))
     (h₀ : InRange t₀ (-((2 ^ (d - 1) - 1 : ℕ) : ℤ)) (2 ^ (d - 1) : ℕ)) :
-    skDecode p (skEncode p ρ K tr s₁ s₂ t₀ h₁ h₂ h₀) = (ρ, K, tr, s₁, s₂, t₀) := by
+    skDecode p (skEncode p ρ K tr s₁ s₂ t₀) = (ρ, K, tr, s₁, s₂, t₀) := by
   simp only [skDecode, skEncode, Vector.cast_cast, append_assoc, append_cast, cast_append,
     splits_cast, splits_append, splits_singleton, Vector.cast_rfl,
     unflatten_flatten, Vector.map_map]

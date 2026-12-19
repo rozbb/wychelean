@@ -4,7 +4,6 @@ public import Wychelean.Signatures.MLDSA.Sample
 public import Wychelean.Signatures.MLDSA.Round
 public import Wychelean.Signatures.MLDSA.NTT
 public import Wychelean.Signatures.MLDSA.Properties.Round
-public import Wychelean.Signatures.MLDSA.Properties.Sampler
 
 /-!
 # ML-DSA
@@ -27,17 +26,15 @@ open NTTVector (NTTInv)
 /-! ## §6.1 Algorithm 6 - ML-DSA.KeyGen_internal(ξ) -/
 def Internal.KeyGen (p : ParameterSet) (ξ : Seed) : ByteVec (pkLen p) × ByteVec (skLen p) :=
   let seed := H (ξ ‖ IntegerToBytes (k p) 1 ‖ IntegerToBytes (ℓ p) 1) 128       -- Alg. 6, step 1
-  let (ρ, ρ', K) := splits seed [32, 64, 32]                                    -- Alg. 6, step 2
+  let (ρ, ρ', K) := splits seed [32, 64, 32]
   let «Â» := ExpandA p ρ                                                        -- Alg. 6, step 3
-  match hs : ExpandS p ρ' with                                                  -- Alg. 6, step 4
-  | (s₁, s₂) =>
+  let (s₁, s₂) := ExpandS p ρ'                                                  -- Alg. 6, step 4
   let t := NTTInv («Â» ∘ NTT (s₁ : Vector Rq (ℓ p))) + (s₂ : Vector Rq (k p))   -- Alg. 6, step 5
   match ht : PolyVector.Power2Round t with                                      -- Alg. 6, step 6
   | (t₁, t₀) =>
   let pk := pkEncode p ρ t₁ (power2Round_inRange ht).1                          -- Alg. 6, step 8
   let tr := H pk 64                                                             -- Alg. 6, step 9
   let sk := skEncode p ρ K tr s₁ s₂ t₀                                          -- Alg. 6, step 10
-    (ExpandS_inRange p hs).1 (ExpandS_inRange p hs).2 (power2Round_inRange ht).2
   (pk, sk)                                                                      -- Alg. 6, step 11
 
 /-! ## §6.2 Algorithm 7 - ML-DSA.Sign_internal(sk, M′, rnd) -/

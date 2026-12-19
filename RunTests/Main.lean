@@ -21,7 +21,7 @@ Runs every specification's test suites. Each suite lives next to the specificati
 one means importing its module and listing it here.
 Use `lake test -- --full` to add the SHA3 and SHAKE long-message and Monte Carlo vectors, the
 TurboSHAKE vectors with 1.4 MB messages and the SHA-2 and AES Monte Carlo suites, and to run every
-ML-KEM Wycheproof case rather than a sample of each group.
+ML-KEM and ML-DSA Wycheproof case rather than a sample of each group.
 -/
 
 namespace RunTests

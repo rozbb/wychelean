@@ -43,11 +43,11 @@ private def judge (c : Case α) (run : Except Outcome Unit) : Test :=
     | .error o => o
     | .ok () => .accepted (.error "no outcome recorded")
   match c.result, outcome with
+  | _, .accepted (.error problem) => { name := c.name, failure := some s!"fixture: {problem}" }
   | .invalid, .rejected _ => { name := c.name, failure := none }
   | .invalid, .accepted _ => { name := c.name, failure := some "expected the input to be rejected" }
   | .acceptable, .rejected _ => { name := c.name, failure := none }
   | .valid, .rejected reason => { name := c.name, failure := some s!"rejected: {reason}" }
-  | _, .accepted (.error problem) => { name := c.name, failure := some s!"fixture: {problem}" }
   | _, .accepted (.ok tests) =>
     { name := c.name,
       failure := (tests.find? (·.failure.isSome)).bind fun t => t.failure.map (s!"{t.name}: {·}") }

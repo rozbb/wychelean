@@ -107,7 +107,7 @@ theorem Internal.verify_sign (p : ParameterSet) (ρ K : Seed) (s₁ : Vector R (
     let t₁ := (PolyVector.Power2Round t).1
     let t₀ := (PolyVector.Power2Round t).2
     let pk := pkEncode p ρ t₁ (power2Round_fst_inRange t)
-    let sk := skEncode p ρ K (H pk 64) s₁ s₂ t₀ hs₁ hs₂ (power2Round_snd_inRange t)
+    let sk := skEncode p ρ K (H pk 64) s₁ s₂ t₀
     let μ := H.bits (bytesToBits (H pk 64) ‖ M') 64
     let step := Sign.step p (ExpandA p ρ) (NTT (s₁ : Vector Rq (ℓ p)))
       (NTT (s₂ : Vector Rq (k p))) (NTT (t₀ : Vector Rq (k p))) μ (H (K ‖ rnd ‖ μ) 64)
