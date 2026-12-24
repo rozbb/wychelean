@@ -64,23 +64,25 @@ end Flags
 /-- Read up to `blockLen` bytes starting at `offset` in `input` (clamped at `limit`), zero-padding
 any remaining bytes to 64 bytes and decoding as 16 little-endian 32-bit words (§3.1, §4.2). -/
 def readPaddedBlock (input : Array Byte) (offset limit : Nat) : BlockWords :=
-  wordsOfBytesLE (n := 16) <| Vector.ofFn fun j =>
+  let block : ByteVec blockLen := Vector.ofFn fun j =>
     let idx := offset + j.val
     if h : idx < limit ∧ idx < input.size then input[idx] else 0
+  wordsOfBytesLE (n := 16) block
 
 /-! ## Compression function (§3) -/
 
 /-- Quarter-round mixing function `G(v, a, b, c, d, x, y)` (§3.2). -/
-def g (v : State) (a b c d : Fin 16) (x y : UInt32) : State :=
-  let va := v[a] + v[b] + x
-  let vd := (v[d] ^^^ va).rotr 16
-  let vc := v[c] + vd
-  let vb := (v[b] ^^^ vc).rotr 12
-  let va := va + vb + y
-  let vd := (vd ^^^ va).rotr 8
-  let vc := vc + vd
-  let vb := (vb ^^^ vc).rotr 7
-  (((v.set a va).set b vb).set c vc).set d vd
+def g (v : State) (a b c d : Fin 16) (x y : UInt32) : State := Id.run do
+  let mut v := v
+  v := v.set a (v[a] + v[b] + x)
+  v := v.set d ((v[d] ^^^ v[a]).rotr 16)
+  v := v.set c (v[c] + v[d])
+  v := v.set b ((v[b] ^^^ v[c]).rotr 12)
+  v := v.set a (v[a] + v[b] + y)
+  v := v.set d ((v[d] ^^^ v[a]).rotr 8)
+  v := v.set c (v[c] + v[d])
+  v := v.set b ((v[b] ^^^ v[c]).rotr 7)
+  return v
 
 /-- One round of `BLAKE3_COMPRESS`: four column quarter-rounds followed by four diagonal
 quarter-rounds (§3.3). -/
