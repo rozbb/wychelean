@@ -133,10 +133,21 @@ def first8 (s : State) : ChainingValue :=
 or the root node (producing extendable output bytes by incrementing the output block counter
 `t`) (§4.2–§4.4). -/
 structure Output where
+  /-- The chaining value `h` going into the compression. For a chunk, the result of compressing all
+  its blocks but the last, or the mode's key words if it has only one block. For a parent, always
+  the mode's key words. -/
   inputCV : ChainingValue
+  /-- The message block `m`. For a chunk, its last block, zero-padded. For a parent, the left
+  child's chaining value followed by the right child's. -/
   blockWords : BlockWords
+  /-- The counter `t` used when computing the chaining value. For a chunk, its index in the input.
+  For a parent, 0. Not used for root output, where `t` is the output block counter instead. -/
   counter : UInt64
+  /-- The number of message bytes in `blockWords`, not counting padding (`len`). For a parent,
+  always `blockLen`. -/
   dataLen : UInt32
+  /-- The domain-separation flags, except for `Flags.root`, which is only added when producing root
+  output. -/
   flags : UInt32
 
 /-- Chaining value of a non-root node: the truncated 8-word compression output (§3.3, §4.2). -/
