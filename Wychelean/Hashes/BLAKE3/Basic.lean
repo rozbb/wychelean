@@ -86,16 +86,17 @@ def g (v : State) (a b c d : Fin 16) (x y : UInt32) : State := Id.run do
 
 /-- One round of `BLAKE3_COMPRESS`: four column quarter-rounds followed by four diagonal
 quarter-rounds (§3.3). -/
-def round (v : State) (m : BlockWords) : State :=
-  v
-  |> fun s => g s 0 4 8 12 m[0] m[1]
-  |> fun s => g s 1 5 9 13 m[2] m[3]
-  |> fun s => g s 2 6 10 14 m[4] m[5]
-  |> fun s => g s 3 7 11 15 m[6] m[7]
-  |> fun s => g s 0 5 10 15 m[8] m[9]
-  |> fun s => g s 1 6 11 12 m[10] m[11]
-  |> fun s => g s 2 7 8 13 m[12] m[13]
-  |> fun s => g s 3 4 9 14 m[14] m[15]
+def round (v : State) (m : BlockWords) : State := Id.run do
+  let mut v := v
+  v := g v 0 4  8 12 m[ 0] m[ 1]
+  v := g v 1 5  9 13 m[ 2] m[ 3]
+  v := g v 2 6 10 14 m[ 4] m[ 5]
+  v := g v 3 7 11 15 m[ 6] m[ 7]
+  v := g v 0 5 10 15 m[ 8] m[ 9]
+  v := g v 1 6 11 12 m[10] m[11]
+  v := g v 2 7  8 13 m[12] m[13]
+  v := g v 3 4  9 14 m[14] m[15]
+  return v
 
 /-- Permute a 16-word message block according to `msgPermutation` (§2.3). -/
 def permute (m : BlockWords) : BlockWords :=
@@ -110,14 +111,17 @@ def initCompressState (h : ChainingValue) (t : UInt64) (len : UInt32) (flags : U
 
 /-- `BLAKE3_COMPRESS(h, m, t, len, flags)` returning the full 16-word output state (§3.3). -/
 def compress (h : ChainingValue) (m : BlockWords) (t : UInt64) (len : UInt32) (flags : UInt32) :
-    State :=
-  let (v, _) := Fin.foldl numRounds (fun (v, m) _ => (round v m, permute m))
-    (initCompressState h t len flags, m)
-  Vector.ofFn fun i =>
-    if hi : i.val < 8 then
-      v[i.val] ^^^ v[i.val + 8]
-    else
-      v[i.val] ^^^ h[i.val - 8]
+    State := Id.run do
+  let mut v := initCompressState h t len flags
+  let mut m := m
+  for _ in [0:numRounds] do
+    v := round v m
+    m := permute m
+  for hi : i in [0:8] do
+    have : i < 8 := Membership.get_elem_helper hi rfl
+    v := v.set i (v[i] ^^^ v[i + 8])
+    v := v.set (i + 8) (v[i + 8] ^^^ h[i])
+  return v
 
 /-- Truncate a 16-word compression output to its first 8 words `v[0..7]` (§3.3). -/
 def first8 (s : State) : ChainingValue :=
