@@ -21,14 +21,14 @@ namespace Wychelean.Hashes.BLAKE3
 
 /-! ## Constants (§2) -/
 
-/-- Size in bytes of a compression block (§3.1). -/
+/-- Size in bytes of a message block (§3.1). -/
 abbrev blockLen : Nat := 64
 /-- Size in bytes of a tree leaf chunk (§4.2). -/
 abbrev chunkLen : Nat := 1024
 /-- Size in bytes of a key / chaining value (§4.1). -/
 abbrev keyLen : Nat := 32
 /-- Default output length in bytes (§1.1). -/
-abbrev outLen : Nat := 32
+abbrev defaultOutLen : Nat := 32
 /-- Number of rounds in the compression function (§3.3). -/
 abbrev numRounds : Nat := 7
 
@@ -36,7 +36,7 @@ abbrev numRounds : Nat := 7
 abbrev ChainingValue := Vector UInt32 8
 /-- A 16-word (512-bit) message block (§3.1). -/
 abbrev BlockWords := Vector UInt32 16
-/-- A 16-word (512-bit) internal compression state (§3.3). -/
+/-- A 16-word (512-bit) internal compression state (`v` in §3.3). -/
 abbrev State := Vector UInt32 16
 
 /-- Initial value `IV[0..7]` (§2.2), identical to the SHA-256 IV. -/
@@ -230,12 +230,12 @@ def rootOutput (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) :
 /-! ## Hashing modes (§1.1, §4.1, §4.4) -/
 
 /-- Unkeyed BLAKE3 hashing (`hash`), returning `outputLen` bytes (default 32) (§1.1, §4.4). -/
-def hash {n : Nat} (input : ByteVec n) (outputLen : Nat := outLen) : ByteVec outputLen :=
+def hash {n : Nat} (input : ByteVec n) (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
   (rootOutput iv input.toArray 0).rootOutputBytes outputLen
 
 /-- Keyed BLAKE3 hashing (`keyed_hash`) with a 32-byte key, returning `outputLen` bytes
 (default 32) (§1.1, §4.1, §4.4). -/
-def keyedHash {n : Nat} (key : ByteVec keyLen) (input : ByteVec n) (outputLen : Nat := outLen) :
+def keyedHash {n : Nat} (key : ByteVec keyLen) (input : ByteVec n) (outputLen : Nat := defaultOutLen) :
     ByteVec outputLen :=
   let keyWords := wordsOfBytesLE (n := 8) key
   (rootOutput keyWords input.toArray Flags.keyedHash).rootOutputBytes outputLen
@@ -243,7 +243,7 @@ def keyedHash {n : Nat} (key : ByteVec keyLen) (input : ByteVec n) (outputLen : 
 /-- BLAKE3 key derivation (`derive_key`) from a byte-vector context and key material, returning
 `outputLen` bytes (default 32) (§1.1, §4.1, §4.4). -/
 def deriveKey {c n : Nat} (context : ByteVec c) (keyMaterial : ByteVec n)
-    (outputLen : Nat := outLen) : ByteVec outputLen :=
+    (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
   let contextKey :=
     wordsOfBytesLE (n := 8)
       ((rootOutput iv context.toArray Flags.deriveKeyContext).rootOutputBytes keyLen)
@@ -251,7 +251,7 @@ def deriveKey {c n : Nat} (context : ByteVec c) (keyMaterial : ByteVec n)
 
 /-- BLAKE3 key derivation (`derive_key`) with a UTF-8 context string (§1.1, §4.1). -/
 def deriveKeyStr {n : Nat} (context : String) (keyMaterial : ByteVec n)
-    (outputLen : Nat := outLen) : ByteVec outputLen :=
+    (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
   deriveKey context.toUTF8.data.toVector keyMaterial outputLen
 
 end Wychelean.Hashes.BLAKE3
