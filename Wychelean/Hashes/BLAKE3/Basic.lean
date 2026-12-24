@@ -61,12 +61,12 @@ end Flags
 
 /-! ## Reading message blocks (§2.1) -/
 
-/-- Read up to `blockLen` bytes starting at `offset` in `input` (clamped at `limit`), zero-padding
-any remaining bytes to 64 bytes and decoding as 16 little-endian 32-bit words (§3.1, §4.2). -/
-def readPaddedBlock (input : Array Byte) (offset limit : Nat) : BlockWords :=
+/-- Read the `blockIdx`-th `blockLen`-byte block of `input`, zero-padding any bytes past the end of
+`input` and decoding as 16 little-endian 32-bit words (§3.1, §4.2). -/
+def readPaddedBlock (input : Array Byte) (blockIdx : Nat) : BlockWords :=
   let block : ByteVec blockLen := Vector.ofFn fun j =>
-    let idx := offset + j.val
-    if h : idx < limit ∧ idx < input.size then input[idx] else 0
+    let idx := blockIdx * blockLen + j.val
+    if h : idx < input.size then input[idx] else 0
   wordsOfBytesLE (n := 16) block
 
 /-! ## Compression function (§3) -/
@@ -159,28 +159,23 @@ def Output.rootOutputBytes (o : Output) (len : Nat) : ByteVec len :=
       omega
     blocks[i.val / blockLen][i.val % blockLen]'(Nat.mod_lt _ (by decide))
 
-/-- Process one chunk (`input[start .. stop]`, with `stop - start ≤ chunkLen`) at index
-`chunkCounter`, returning its final block as an `Output` (§4.2). -/
-def chunkOutput (key : ChainingValue) (input : Array Byte) (start stop : Nat)
-    (chunkCounter : UInt64) (modeFlags : UInt32) : Output :=
-  let len := stop - start
-  let numBlocks := max 1 ((len + blockLen - 1) / blockLen)
-  let initCV := Fin.foldl (numBlocks - 1) (fun cv i =>
-    let bStart := start + i.val * blockLen
-    let bWords := readPaddedBlock input bStart stop
-    let flags := modeFlags ||| (if i.val == 0 then Flags.chunkStart else 0)
-    first8 (compress cv bWords chunkCounter blockLen.toUInt32 flags)) key
-  let lastIdx := numBlocks - 1
-  let lastStart := start + lastIdx * blockLen
-  let lastLen := if len == 0 then 0 else stop - lastStart
-  let lastWords := readPaddedBlock input lastStart stop
-  let lastFlags :=
-    modeFlags ||| Flags.chunkEnd ||| (if lastIdx == 0 then Flags.chunkStart else 0)
-  { inputCV := initCV
-    blockWords := lastWords
+/-- Process a single chunk of at most `chunkLen` bytes, at index `chunkCounter` in the whole input,
+returning its final block as an `Output` (§4.2). Only the empty input has an empty chunk, which is
+processed as one all-zero block of length 0. -/
+def processChunk (key : ChainingValue) (chunk : Array Byte) (chunkCounter : UInt64)
+    (modeFlags : UInt32) (_ : chunk.size ≤ chunkLen) : Output := Id.run do
+  let lastBlockIdx := (max 1 ((chunk.size + blockLen - 1) / blockLen)) - 1
+  let startFlag (i : Nat) : UInt32 := if i = 0 then Flags.chunkStart else 0
+  let mut cv := key
+  for i in [0:lastBlockIdx] do
+    let m := readPaddedBlock chunk i
+    cv := first8 (compress cv m chunkCounter blockLen.toUInt32 (modeFlags ||| startFlag i))
+  return {
+    inputCV := cv
+    blockWords := readPaddedBlock chunk lastBlockIdx
     counter := chunkCounter
-    dataLen := lastLen.toUInt32
-    flags := lastFlags }
+    dataLen := (chunk.size - lastBlockIdx * blockLen).toUInt32
+    flags := modeFlags ||| startFlag lastBlockIdx ||| Flags.chunkEnd }
 
 /-- Combine two 8-word child chaining values into a parent `Output` (§4.3.1). -/
 def parentOutput (key : ChainingValue) (leftCV rightCV : ChainingValue) (modeFlags : UInt32) :
@@ -213,8 +208,9 @@ def treeOutput (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32)
     (firstChunk numChunks : Nat) : Output :=
   if h : numChunks ≤ 1 then
     let start := firstChunk * chunkLen
-    let stop := min input.size (start + chunkLen)
-    chunkOutput key input start stop firstChunk.toUInt64 modeFlags
+    let chunk := input.extract start (start + chunkLen)
+    processChunk key chunk firstChunk.toUInt64 modeFlags (by
+      simp only [chunk, Array.size_extract]; omega)
   else
     have hn : 1 < numChunks := by omega
     have hlt : leftSubtreeChunks numChunks < numChunks := leftSubtreeChunks_lt hn

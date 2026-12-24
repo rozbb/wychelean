@@ -42,7 +42,7 @@ private def c2spAppendixSuite : Suite where
     let mut tests := #[]
     -- Trace 1: hash("IETF"), checking every intermediate round state and final hash
     let ietf : Array UInt8 := "IETF".toUTF8.data
-    let m0 := readPaddedBlock ietf 0 ietf.size
+    let m0 := readPaddedBlock ietf 0
     let flags := Flags.chunkStart ||| Flags.chunkEnd ||| Flags.root
     let expectedRounds : List String := [
       "d7737c52 a0d29b6a d3b4f608 e20caed2 49091c17 b1abb189 961f03ba c3474f4e a7590324 9c110e95 f77c59cc b47c3370 9c1aed89 b7c28f82 bab6db43 e634ca3e",
