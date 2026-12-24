@@ -59,31 +59,14 @@ def deriveKeyContext : UInt32 := 0x20
 def deriveKeyMaterial : UInt32 := 0x40
 end Flags
 
-/-! ## Little-endian words and bytes (§2.1) -/
-
-/-- Read `4 * n` bytes as `n` little-endian 32-bit words (§2.1). -/
-def wordsOfBytesLE {n : Nat} (v : ByteVec (4 * n)) : Vector UInt32 n :=
-  Vector.ofFn fun i =>
-    let b0 := v[4 * i.val].toUInt32
-    let b1 := v[4 * i.val + 1].toUInt32
-    let b2 := v[4 * i.val + 2].toUInt32
-    let b3 := v[4 * i.val + 3].toUInt32
-    b0 ||| (b1 <<< 8) ||| (b2 <<< 16) ||| (b3 <<< 24)
-
-/-- Write `n` little-endian 32-bit words as `4 * n` bytes (§2.1). -/
-def wordsToBytesLE {n : Nat} (ws : Vector UInt32 n) : ByteVec (4 * n) :=
-  Vector.ofFn fun i => (ws[i.val / 4] >>> (8 * (i.val % 4)).toUInt32).toUInt8
+/-! ## Reading message blocks (§2.1) -/
 
 /-- Read up to `blockLen` bytes starting at `offset` in `input` (clamped at `limit`), zero-padding
 any remaining bytes to 64 bytes and decoding as 16 little-endian 32-bit words (§3.1, §4.2). -/
 def readPaddedBlock (input : Array Byte) (offset limit : Nat) : BlockWords :=
-  let byteAt (j : Nat) : UInt32 :=
-    let idx := offset + j
-    if h : idx < limit ∧ idx < input.size then input[idx].toUInt32 else 0
-  Vector.ofFn fun i =>
-    let base := 4 * i.val
-    byteAt base ||| (byteAt (base + 1) <<< 8) |||
-      (byteAt (base + 2) <<< 16) ||| (byteAt (base + 3) <<< 24)
+  wordsOfBytesLE (n := 16) <| Vector.ofFn fun j =>
+    let idx := offset + j.val
+    if h : idx < limit ∧ idx < input.size then input[idx] else 0
 
 /-! ## Compression function (§3) -/
 

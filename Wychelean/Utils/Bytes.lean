@@ -289,4 +289,12 @@ theorem bitsToBytes_eq_toBytesLE (v : Vector Bit (8 * n)) :
   intro j hj
   rw [bitsToBytes_getLsbD _ _ hi _ hj, BitVec.getLsbD_toBytesLE _ _ hi _ hj,
     BitVec.getLsbD_ofBitsLE _ _ (by omega)]
+
+/-- Read `4 * n` bytes as `n` little-endian 32-bit words. -/
+def wordsOfBytesLE {n : Nat} (v : ByteVec (4 * n)) : Vector UInt32 n :=
+  Vector.ofFn fun i => ⟨BitVec.ofBytesLE (Vector.ofFn fun (j : Fin 4) => v[4 * i.val + j.val])⟩
+
+/-- Write `n` 32-bit words as `4 * n` bytes, each word little-endian. -/
+def wordsToBytesLE {n : Nat} (ws : Vector UInt32 n) : ByteVec (4 * n) :=
+  Vector.ofFn fun i => (ws[i.val / 4] >>> (8 * (i.val % 4)).toUInt32).toUInt8
 end Wychelean

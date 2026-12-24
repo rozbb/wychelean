@@ -27,16 +27,6 @@ abbrev nonceBytes : Nat := 12
 /-- The ChaCha state: sixteen 32-bit words, viewed as a 4×4 matrix in row-major order (§2.2). -/
 abbrev State := Vector UInt32 stateWords
 
-/-! ## Words and bytes -/
-
-/-- Read `4 * n` bytes as `n` little-endian 32-bit words (§2.3). -/
-def wordsOfBytesLE {n : Nat} (v : ByteVec (4 * n)) : Vector UInt32 n :=
-  Vector.ofFn fun i => ⟨BitVec.ofBytesLE (Vector.ofFn fun (j : Fin 4) => v[4 * i.val + j.val])⟩
-
-/-- Write `n` 32-bit words as `4 * n` bytes, each word little-endian (§2.3, "serialize"). -/
-def wordsToBytesLE {n : Nat} (ws : Vector UInt32 n) : ByteVec (4 * n) :=
-  Vector.ofFn fun i => (ws[i.val / 4] >>> (8 * (i.val % 4)).toUInt32).toUInt8
-
 /-! ## The block function -/
 
 /-- The quarter round on four words (§2.1):
