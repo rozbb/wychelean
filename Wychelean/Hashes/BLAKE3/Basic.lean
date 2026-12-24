@@ -194,10 +194,10 @@ of two strictly less than `numChunks`, ensuring left subtrees are full and big (
 def leftSubtreeChunks (numChunks : Nat) : Nat :=
   2 ^ Nat.log2 (numChunks - 1)
 
-private theorem leftSubtreeChunks_pos {n : Nat} : 0 < leftSubtreeChunks n :=
+theorem leftSubtreeChunks_pos {n : Nat} : 0 < leftSubtreeChunks n :=
   Nat.two_pow_pos _
 
-private theorem leftSubtreeChunks_lt {n : Nat} (hn : 1 < n) : leftSubtreeChunks n < n := by
+theorem leftSubtreeChunks_lt {n : Nat} (hn : 1 < n) : leftSubtreeChunks n < n := by
   unfold leftSubtreeChunks
   have h1 : n - 1 ≠ 0 := by omega
   have hle : 2 ^ Nat.log2 (n - 1) ≤ n - 1 := Nat.log2_self_le h1
