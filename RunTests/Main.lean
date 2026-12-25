@@ -19,7 +19,8 @@ public import Wychelean.Utils.Tests
 
 Runs every specification's test suites. Each suite lives next to the specification it tests; adding
 one means importing its module and listing it here.
-Use `lake test -- --full` to add the SHA3 and SHAKE long-message and Monte Carlo vectors, the
+Use `lake test -- --full` to add the BLAKE3 inputs longer than 10 KiB, the SHA3 and SHAKE
+long-message and Monte Carlo vectors, the
 TurboSHAKE vectors with 1.4 MB messages and the SHA-2 and AES Monte Carlo suites, and to run every
 ML-KEM Wycheproof case rather than a sample of each group.
 -/

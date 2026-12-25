@@ -7,9 +7,9 @@ public import RunTests.Parser.Wycheproof
 /-!
 # BLAKE3 official known-answer tests
 
-The BLAKE3 team's `test_vectors.json`. Each case gives an input length and a 131-byte extended output
-for each of `hash`, `keyed_hash` and `derive_key`. The key and the context string are shared by all
-cases and given once, at the top of the file. As the file recommends, the first 32 bytes of each
+The BLAKE3 team's `test_vectors.json`. Each case gives an input length and a 131-byte extended
+output for each of `hash`, `keyed_hash` and `derive_key`. The key and the context string are shared
+by all cases and given once, at the top of the file. As the file recommends, the first 32 bytes of each
 output are also checked against the default-length output.
 
 This is not a Wycheproof file, but it is read with the same JSON field accessors.
@@ -72,15 +72,21 @@ public def official (full := false) : Suite where
   name := "BLAKE3 (official test_vectors.json)"
   tests := do
     let text ← IO.FS.readFile vectorFile
-    let file ← IO.ofExcept ((OfficialFile.parse text).mapError fun error => s!"{vectorFile}: {error}")
+    let file ← IO.ofExcept
+      ((OfficialFile.parse text).mapError fun error => s!"{vectorFile}: {error}")
+    unless file.cases.size == 35 do
+      throw (IO.userError s!"{vectorFile}: expected 35 cases, found {file.cases.size}")
     let context := file.context.toVector
     let cases := file.cases.filter fun c => full || c.inputLen ≤ 10240
-    return cases.toList.flatMap fun c =>
+    let tests ← cases.toList.mapM fun c => do
       let input := testInput c.inputLen
-      checkMode "hash" c.inputLen c.hash (hash input extendedLen) (hash input)
-      ++ checkMode "keyedHash" c.inputLen c.keyedHash
-        (keyedHash file.key input extendedLen) (keyedHash file.key input)
-      ++ checkMode "deriveKey" c.inputLen c.deriveKey
-        (deriveKey context input extendedLen) (deriveKey context input)
+      if h : file.context.size < 2 ^ 64 ∧ c.inputLen < 2 ^ 64 then
+        return checkMode "hash" c.inputLen c.hash (hash input h.2 extendedLen) (hash input h.2)
+          ++ checkMode "keyedHash" c.inputLen c.keyedHash
+            (keyedHash file.key input h.2 extendedLen) (keyedHash file.key input h.2)
+          ++ checkMode "deriveKey" c.inputLen c.deriveKey
+            (deriveKey context input h.1 h.2 extendedLen) (deriveKey context input h.1 h.2)
+      else throw (IO.userError s!"{vectorFile}: vector exceeds the BLAKE3 length bound")
+    return tests.flatten
 
 end Wychelean.Hashes.BLAKE3.Tests
