@@ -257,9 +257,10 @@ def processTree (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) 
     processRootParent key leftCV rightCV modeFlags
 
 /-- Hash `input` in the mode given by `key` and `modeFlags`: process the tree, then squeeze output
-blocks `0, 1, …` from the root, truncating to `len` bytes (§4.4). -/
-def rootHash (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) (len : Nat) :
-    ByteVec len :=
+blocks `0, 1, …` from the root, truncating to `len` bytes (§4.4). The size limits are imposed by the spec.
+(§1.1). They ensure that the 64-bit chunk and output counters do not wrap. -/
+def rootHash (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) (len : Nat)
+    (_ : input.size < 2 ^ 64) (_ : len < 2 ^ 64) : ByteVec len :=
   let root := processTree key input modeFlags
   let numBlocksOut := (len + blockLen - 1) / blockLen
   let blocks := (Vector.range numBlocksOut).flatMap fun i => root.squeeze i.toUInt64
@@ -268,22 +269,26 @@ def rootHash (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) (le
 /-! ## Hashing modes (§1.1, §4.1, §4.4) -/
 
 /-- Unkeyed BLAKE3 hashing (`hash`), returning `outputLen` bytes (default 32) (§1.1, §4.4). -/
-def hash {n : Nat} (input : ByteVec n) (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
-  rootHash iv input.toArray Flags.none outputLen
+def hash {n : Nat} (input : ByteVec n) (hn : n < 2 ^ 64) (outputLen : Nat := defaultOutLen)
+    (hout : outputLen < 2 ^ 64 := by decide) : ByteVec outputLen :=
+  rootHash iv input.toArray Flags.none outputLen (by simpa using hn) hout
 
 /-- Keyed BLAKE3 hashing (`keyed_hash`) with a 32-byte key, returning `outputLen` bytes
 (default 32) (§1.1, §4.1, §4.4). -/
-def keyedHash {n : Nat} (key : ByteVec keyLen) (input : ByteVec n) (outputLen : Nat := defaultOutLen) :
+def keyedHash {n : Nat} (key : ByteVec keyLen) (input : ByteVec n) (hn : n < 2 ^ 64)
+    (outputLen : Nat := defaultOutLen) (hout : outputLen < 2 ^ 64 := by decide) :
     ByteVec outputLen :=
   let keyWords := wordsOfBytesLE (n := 8) key
-  rootHash keyWords input.toArray Flags.keyedHash outputLen
+  rootHash keyWords input.toArray Flags.keyedHash outputLen (by simpa using hn) hout
 
 /-- BLAKE3 key derivation (`derive_key`) from a byte-vector context and key material, returning
 `outputLen` bytes (default 32) (§1.1, §4.1, §4.4). -/
 def deriveKey {c n : Nat} (context : ByteVec c) (keyMaterial : ByteVec n)
-    (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
+    (hc : c < 2 ^ 64) (hn : n < 2 ^ 64) (outputLen : Nat := defaultOutLen)
+    (hout : outputLen < 2 ^ 64 := by decide) : ByteVec outputLen :=
   let contextKey :=
-    wordsOfBytesLE (n := 8) (rootHash iv context.toArray Flags.deriveKeyContext keyLen)
-  rootHash contextKey keyMaterial.toArray Flags.deriveKeyMaterial outputLen
+    wordsOfBytesLE (n := 8)
+      (rootHash iv context.toArray Flags.deriveKeyContext keyLen (by simpa using hc) (by decide))
+  rootHash contextKey keyMaterial.toArray Flags.deriveKeyMaterial outputLen (by simpa using hn) hout
 
 end Wychelean.Hashes.BLAKE3
