@@ -286,9 +286,4 @@ def deriveKey {c n : Nat} (context : ByteVec c) (keyMaterial : ByteVec n)
     wordsOfBytesLE (n := 8) (rootHash iv context.toArray Flags.deriveKeyContext keyLen)
   rootHash contextKey keyMaterial.toArray Flags.deriveKeyMaterial outputLen
 
-/-- BLAKE3 key derivation (`derive_key`) with a UTF-8 context string (§1.1, §4.1). -/
-def deriveKeyStr {n : Nat} (context : String) (keyMaterial : ByteVec n)
-    (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
-  deriveKey context.toUTF8.data.toVector keyMaterial outputLen
-
 end Wychelean.Hashes.BLAKE3
