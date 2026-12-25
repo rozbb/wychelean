@@ -6,9 +6,12 @@ public import RunTests.Basic
 /-!
 # BLAKE3 specification known-answer tests
 
-Both execution traces from the C2SP `BLAKE3@v1.0.0` Appendix
-(<https://c2sp.org/BLAKE3@v1.0.0#appendix-test-values>): `hash("IETF")`, including all 7 intermediate
-round states, and the 2-chunk `keyed_hash`.
+Both examples from the C2SP `BLAKE3@v1.0.0` Appendix
+(<https://c2sp.org/BLAKE3@v1.0.0#appendix-test-values>):
+- `hash("IETF")`, checking the state after each of the 7 rounds, the compression output and the
+  digest
+- a 2-chunk `keyed_hash`, checking the chaining value of each chunk and the digest, but not the
+  output of every block
 -/
 
 namespace Wychelean.Hashes.BLAKE3.Tests
@@ -24,15 +27,15 @@ private def wordsToHex (ws : Array UInt32) : String :=
       hexDigit (w >>> 12), hexDigit (w >>> 8), hexDigit (w >>> 4), hexDigit w
     ])
 
-/-- C2SP `BLAKE3@v1.0.0` Appendix: single-block `hash("IETF")` trace (7 rounds + digest) and
-2-chunk `keyed_hash` trace. -/
+/-- C2SP `BLAKE3@v1.0.0` Appendix: single-block `hash("IETF")` (7 rounds + digest) and 2-chunk
+`keyed_hash` (chunk chaining values + digest). -/
 public def c2sp : Suite where
-  name := "BLAKE3 (C2SP v1.0.0 appendix traces)"
+  name := "BLAKE3 (C2SP v1.0.0 appendix)"
   tests := do
     let mut tests := #[]
-    -- Trace 1: hash("IETF"), checking every intermediate round state and final hash
-    let ietf : Array UInt8 := "IETF".toUTF8.data
-    let m0 := readPaddedBlock ietf 0
+    -- Example 1: hash("IETF"), checking every intermediate round state and final hash
+    let ietf : ByteVec 4 := #v[0x49, 0x45, 0x54, 0x46]
+    let m0 := readPaddedBlock ietf.toArray 0
     let flags := Flags.chunkStart ||| Flags.chunkEnd ||| Flags.root
     let expectedRounds : List String := [
       "d7737c52 a0d29b6a d3b4f608 e20caed2 49091c17 b1abb189 961f03ba c3474f4e a7590324 9c110e95 f77c59cc b47c3370 9c1aed89 b7c28f82 bab6db43 e634ca3e",
@@ -57,15 +60,24 @@ public def c2sp : Suite where
       (wordsToHex compOut.toArray))
     tests := tests.push (check "hash(\"IETF\") digest"
       "83a2de1ee6f4e6ab686889248f4ec0cf4cc5709446a682ffd1cbb4d6165181e2"
-      (toHex (hash ietf.toVector)))
+      (toHex (hash ietf (by decide))))
 
-    -- Trace 2: keyed_hash(0xaa^1024 || 0xbb^1024, key=0xcc^32)
+    -- Example 2: keyed_hash(0xaa^1024 || 0xbb^1024, key=0xcc^32)
     let keyCC : ByteVec keyLen := Vector.replicate keyLen (0xcc : UInt8)
-    let msgAABB : Array UInt8 :=
-      Array.replicate 1024 (0xaa : UInt8) ++ Array.replicate 1024 (0xbb : UInt8)
+    let chunkAA : ByteVec chunkLen := Vector.replicate chunkLen (0xaa : UInt8)
+    let chunkBB : ByteVec chunkLen := Vector.replicate chunkLen (0xbb : UInt8)
+    let chunkCV (chunk : ByteVec chunkLen) (chunkIdx : UInt64) : ChainingValue :=
+      processNormalChunk (wordsOfBytesLE (n := 8) keyCC) chunk.toArray chunkIdx Flags.keyedHash
+        (by simp)
+    tests := tests.push (check "keyed_hash chunk 0 chaining value"
+      "29262c25 7bd34920 9f5c3d18 bf3fc32b 3a10e594 9837aef0 67216d78 7384dda8"
+      (wordsToHex (chunkCV chunkAA 0).toArray))
+    tests := tests.push (check "keyed_hash chunk 1 chaining value"
+      "a1df18f4 c3cd10d0 7a695bb0 35f28871 c2e85b18 bf08c8ea d99162be 51be2388"
+      (wordsToHex (chunkCV chunkBB 1).toArray))
     tests := tests.push (check "keyed_hash(0xaa^1024 || 0xbb^1024, key=0xcc^32)"
       "34afab3d37b3971642df4b84862c3dfa5c50d5351be79ce33bd924de559f8d05"
-      (toHex (keyedHash keyCC msgAABB.toVector)))
+      (toHex (keyedHash keyCC (chunkAA ++ chunkBB) (by decide))))
     return tests.toList
 
 end Wychelean.Hashes.BLAKE3.Tests
