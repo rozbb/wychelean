@@ -26,8 +26,9 @@ Every primitive contains its own tests in `Tests.lean`. Suites are registered in
 The ordinary `lake build` target does not import the test suites.
 
 `lake test -- --full` adds the slow suites: SHA3 and SHAKE long-message and Monte Carlo vectors,
-the TurboSHAKE vectors with 1.4 MB messages, the AES Monte Carlo vectors, and every ML-KEM and
-ML-DSA Wycheproof case rather than a sample of each group.
+the TurboSHAKE vectors with 1.4 MB messages, the AES Monte Carlo vectors, the BLAKE3 vectors with
+inputs longer than 10 KiB, and every ML-KEM and ML-DSA Wycheproof case rather than a sample of each
+group.
 
 # Docs
 

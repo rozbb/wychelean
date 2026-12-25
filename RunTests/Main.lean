@@ -3,6 +3,7 @@ module
 public import RunTests.Basic
 public import Wychelean.BlockCiphers.Rijndael.Tests
 public import Wychelean.DH.X25519.Tests
+public import Wychelean.Hashes.BLAKE3.Tests
 public import Wychelean.Hashes.SHA256.Tests
 public import Wychelean.Hashes.SHA512.Tests
 public import Wychelean.Hashes.SHA3.Tests
@@ -19,7 +20,8 @@ public import Wychelean.Utils.Tests
 
 Runs every specification's test suites. Each suite lives next to the specification it tests; adding
 one means importing its module and listing it here.
-Use `lake test -- --full` to add the SHA3 and SHAKE long-message and Monte Carlo vectors, the
+Use `lake test -- --full` to add the BLAKE3 inputs longer than 10 KiB, the SHA3 and SHAKE
+long-message and Monte Carlo vectors, the
 TurboSHAKE vectors with 1.4 MB messages and the SHA-2 and AES Monte Carlo suites, and to run every
 ML-KEM and ML-DSA Wycheproof case rather than a sample of each group.
 -/
@@ -31,6 +33,7 @@ open Wychelean
 def suites (full := false): List Suite :=
   [ Utils.Tests.suites,
     X25519.Tests.suites,
+    Hashes.BLAKE3.Tests.suites full,
     Hashes.SHA256.Tests.suites full,
     Hashes.SHA512.Tests.suites full,
     Hashes.SHA3.Tests.suites full,
