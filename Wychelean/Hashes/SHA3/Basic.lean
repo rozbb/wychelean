@@ -1,5 +1,6 @@
 module
 
+public import Wychelean.Hashes.Hash
 public import Wychelean.Permutations.Keccak.Basic
 
 /-!
@@ -10,7 +11,8 @@ https://github.com/microsoft/SymCrypt/blob/c2e575ace0ea4b6b7a4184c1f19b81d1d5b2b
 -/
 
 @[expose] public section
-namespace Wychelean.Hashes.SHA3
+namespace Wychelean.Hashes
+namespace SHA3
 open Wychelean
 
 namespace Internal
@@ -114,4 +116,18 @@ def shake128 {n} (msg : ByteVec n) (len : Nat) : ByteVec len :=
 def shake256 {n} (msg : ByteVec n) (len : Nat) : ByteVec len :=
   (shake256_bits (BitVec.ofBytesLE msg) (8 * len)).toBytesLE
 
-end Wychelean.Hashes.SHA3
+/-- The SHA-3 block size is the sponge rate in bytes (FIPS 202 §7, Table 3). -/
+abbrev Internal.fixedHash {L : Nat} (f : {n : Nat} → ByteVec n → ByteVec L) : Hash where
+  B := Internal.b / 8 - 2 * L
+  L := L
+  maxLen := ⊤
+  hash msg := f msg.val
+
+end SHA3
+
+abbrev Hash.sha3_224 := SHA3.Internal.fixedHash SHA3.sha3_224
+abbrev Hash.sha3_256 := SHA3.Internal.fixedHash SHA3.sha3_256
+abbrev Hash.sha3_384 := SHA3.Internal.fixedHash SHA3.sha3_384
+abbrev Hash.sha3_512 := SHA3.Internal.fixedHash SHA3.sha3_512
+
+end Wychelean.Hashes

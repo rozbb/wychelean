@@ -1,7 +1,7 @@
 module
 
 public import Wychelean.Utils.Bitwise
-public import Wychelean.Utils.Bytes
+public import Wychelean.Hashes.Hash
 
 /-!
 # SHA-256
@@ -11,7 +11,8 @@ https://doi.org/10.6028/NIST.FIPS.180-4
 
 @[expose] public section
 
-namespace Wychelean.Hashes.SHA256
+namespace Wychelean.Hashes
+namespace SHA256
 
 /-- Size of a word in bits (FIPS 180-4, section 3.2). -/
 abbrev wordBits : Nat := 32
@@ -139,4 +140,12 @@ def sha256_bits {n : Nat} (msg : BitVec n) (_ : n < 2 ^ 64) : BitVec digestBits 
 def sha256 {len : Nat} (msg : ByteVec len) (h : 8 * len < 2 ^ 64) : ByteVec digestBytes :=
   (sha256_bits (BitVec.ofBytesBE msg) h).toBytesBE
 
-end Wychelean.Hashes.SHA256
+end SHA256
+
+abbrev Hash.sha256 : Hash where
+  B := SHA256.blockBits / 8
+  L := SHA256.digestBytes
+  maxLen := (2 ^ 61 - 1 : Nat)
+  hash | ⟨msg, h⟩ => SHA256.sha256 msg (by have := ENat.natCast_le_natCast.mp h; omega)
+
+end Wychelean.Hashes

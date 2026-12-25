@@ -1,7 +1,7 @@
 module
 
 public import Wychelean.Utils.Bitwise
-public import Wychelean.Utils.Bytes
+public import Wychelean.Hashes.Hash
 
 /-!
 # SHA-512
@@ -11,7 +11,8 @@ https://doi.org/10.6028/NIST.FIPS.180-4
 
 @[expose] public section
 
-namespace Wychelean.Hashes.SHA512
+namespace Wychelean.Hashes
+namespace SHA512
 
 /-- Size of a word in bits (FIPS 180-4, section 3.2). -/
 abbrev wordBits : Nat := 64
@@ -143,4 +144,12 @@ def sha512_bits {n : Nat} (msg : BitVec n) (_ : n < 2 ^ 128) : BitVec digestBits
 def sha512 {len : Nat} (msg : ByteVec len) (h : 8 * len < 2 ^ 128) : ByteVec digestBytes :=
   (sha512_bits (BitVec.ofBytesBE msg) h).toBytesBE
 
-end Wychelean.Hashes.SHA512
+end SHA512
+
+abbrev Hash.sha512 : Hash where
+  B := SHA512.blockBits / 8
+  L := SHA512.digestBytes
+  maxLen := (2 ^ 125 - 1 : Nat)
+  hash | ⟨msg, h⟩ => SHA512.sha512 msg (by have := ENat.natCast_le_natCast.mp h; omega)
+
+end Wychelean.Hashes
