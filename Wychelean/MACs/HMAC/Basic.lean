@@ -1,11 +1,12 @@
 module
 
+public import Mathlib.Basic.Logic.Basic
 public import Wychelean.Hashes.Hash
 
 /-!
 # HMAC
 
-HMAC following FIPS 198-1 §2.3 and §4, Table 1.
+Byte-oriented HMAC following FIPS 198-1 §2.3 and §4, Table 1.
 https://doi.org/10.6028/NIST.FIPS.198-1
 -/
 
@@ -13,61 +14,37 @@ https://doi.org/10.6028/NIST.FIPS.198-1
 
 namespace Wychelean.MACs.HMAC
 
-open Wychelean.Hashes Wychelean.Notations
+open Wychelean.Hashes
 
-/-- Block size in bytes (FIPS 198-1 §2.3, FIPS 202 §7, Table 3). -/
-abbrev B (H : Hash) := H.blockBits / 8
+/-- FIPS 198-1 §4, steps 2 and 9. -/
+abbrev Compatible (H : Hash) : Prop :=
+  H.L ≤ H.B ∧ (H.B + H.L : Nat) ≤ H.maxLen
 
-/-- Digest size in bytes (FIPS 198-1 §2.3). -/
-abbrev L (H : Hash) := H.digestBits / 8
-
-/-- FIPS 198-1 §2.3 and §4, steps 2 and 9. -/
-class Compatible (H : Hash) : Prop where
-  blockAligned : 8 ∣ H.blockBits
-  digestAligned : 8 ∣ H.digestBits
-  fits : H.digestBits ≤ H.blockBits
-  outerValid : H.ValidLength (H.blockBits + H.digestBits)
-
-/-- FIPS 198-1 §4, step 2, for a key of `k` bits. -/
-abbrev ValidKey (H : Hash) (k : Nat) : Prop :=
-  k > H.blockBits → H.ValidLength k
-
-/-- FIPS 198-1 §2.3 bound on a `text` of `n` bits and the inner hash input constraint. -/
+/-- FIPS 198-1 §2.3 message bound and the inner hash input constraint. -/
 abbrev ValidText (H : Hash) (n : Nat) : Prop :=
-  H.blockBits + n < 2 ^ B H ∧ H.ValidLength (H.blockBits + n)
+  8 * (H.B + n) < 2 ^ H.B ∧ (H.B + n : Nat) ≤ H.maxLen
 
-/-- The byte `x` repeated B times (FIPS 198-1 §2.3, ipad and opad). -/
-def pad (H : Hash) [hc : Compatible H] (x : Byte) : Vector Bit H.blockBits :=
-  (H.ofBytes (Vector.replicate (B H) x)).cast (Nat.mul_div_cancel' hc.blockAligned)
-
-/-- Append zeros to a string of at most one block. -/
-def zeroPad (H : Hash) {n : Nat} (x : Vector Bit n) (h : n ≤ H.blockBits) :
-    Vector Bit H.blockBits :=
-  (x ++ Vector.replicate (H.blockBits - n) (0 : Bit)).cast (Nat.add_sub_of_le h)
+/-- Right-pad a string of at most B bytes with zeros. -/
+def zeroPad {n B : Nat} (x : ByteVec n) (h : n ≤ B) : ByteVec B :=
+  (x ++ Vector.replicate (B - n) (0 : Byte)).cast (Nat.add_sub_of_le h)
 
 /-- FIPS 198-1 §4, steps 1–3. -/
-def normalizeKey (H : Hash) [hc : Compatible H] {k : Nat} (K : Vector Bit k)
-    (hk : ValidKey H k) : Vector Bit H.blockBits :=
-  if h : k = H.blockBits then K.cast h                              -- Step 1
-  else if h' : k > H.blockBits then
-    zeroPad H (H.hashBits K (hk h')) hc.fits                        -- Step 2
-  else zeroPad H K (by omega)                                       -- Step 3
+def normalizeKey (H : Hash) {k : Nat} (K : ByteVec k) (hk : k ≤ H.maxLen)
+    (fits : H.L ≤ H.B) : ByteVec H.B :=
+  if h : k = H.B then K.cast h                                      -- Step 1
+  else if h' : k > H.B then zeroPad (H.hash ⟨K, hk⟩) fits           -- Step 2
+  else zeroPad K (by omega)                                         -- Step 3
 
-/-- FIPS 198-1 §4 on bit strings. Return the full MAC. -/
-def hmac_bits (H : Hash) [hc : Compatible H] {k n : Nat} (K : Vector Bit k)
-    (text : Vector Bit n) (hk : ValidKey H k) (ht : ValidText H n) : Vector Bit H.digestBits :=
-  let K₀ := normalizeKey H K hk                                     -- Steps 1–3
-  let innerKey := K₀ ^^^ pad H 0x36                                 -- Step 4 (ipad)
+/-- FIPS 198-1 §4. Return the full L-byte MAC. -/
+def hmac (H : Hash) [hc : Fact (Compatible H)] {k n : Nat} (K : ByteVec k) (text : ByteVec n)
+    (hk : k ≤ H.maxLen) (ht : ValidText H n) : ByteVec H.L :=
+  let ⟨fits, outerValid⟩ := hc.out
+  let K₀ := normalizeKey H K hk fits                                -- Steps 1–3
+  let innerKey := K₀.map (· ^^^ 0x36)                               -- Step 4 (ipad)
   let innerInput := innerKey ++ text                                -- Step 5
-  let inner := H.hashBits innerInput ht.2                           -- Step 6
-  let outerKey := K₀ ^^^ pad H 0x5c                                 -- Step 7 (opad)
+  let inner := H.hash ⟨innerInput, ht.2⟩                            -- Step 6
+  let outerKey := K₀.map (· ^^^ 0x5c)                               -- Step 7 (opad)
   let outerInput := outerKey ++ inner                               -- Step 8
-  H.hashBits outerInput hc.outerValid                               -- Step 9
-
-/-- HMAC of a byte string under a byte-string key. Return the full L-byte MAC. -/
-def hmac (H : Hash) [hc : Compatible H] {k n : Nat} (K : ByteVec k) (text : ByteVec n)
-    (hk : ValidKey H (8 * k)) (ht : ValidText H (8 * n)) : ByteVec (L H) :=
-  H.toBytes ((hmac_bits H (H.ofBytes K) (H.ofBytes text) hk ht).cast
-    (Nat.mul_div_cancel' hc.digestAligned).symm)
+  H.hash ⟨outerInput, outerValid⟩                                   -- Step 9
 
 end Wychelean.MACs.HMAC

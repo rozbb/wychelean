@@ -12,17 +12,22 @@ inductive Variant where
   | sha3_384
   | sha3_512
 
-private def Variant.hash : Variant → Hash
-  | .sha3_224 => .sha3_224
-  | .sha3_256 => .sha3_256
-  | .sha3_384 => .sha3_384
-  | .sha3_512 => .sha3_512
+private def Variant.digestBits : Variant → Nat
+  | .sha3_224 => 224
+  | .sha3_256 => 256
+  | .sha3_384 => 384
+  | .sha3_512 => 512
 
 /-- Exercise the public bit API on bit-oriented test vectors. -/
 def evaluateBits (variant : Variant) (m : Vector Bit n) : Array UInt8 :=
-  let digest := variant.hash.hashBits m (by cases variant <;> trivial)
-  let bytes : ByteVec (variant.hash.digestBits / 8) :=
-    bitsToBytes (digest.cast (by cases variant <;> rfl))
+  let msg := BitVec.ofBitsLE m
+  let digest : BitVec variant.digestBits := match variant with
+    | .sha3_224 => sha3_224_bits msg
+    | .sha3_256 => sha3_256_bits msg
+    | .sha3_384 => sha3_384_bits msg
+    | .sha3_512 => sha3_512_bits msg
+  let bytes : ByteVec (variant.digestBits / 8) :=
+    (digest.cast (by cases variant <;> rfl)).toBytesLE
   bytes.toArray
 
 /-- Exercise the public byte API on byte-oriented test vectors. -/
@@ -41,7 +46,7 @@ private def knownAnswers (dir file : String) (variant : Variant)
   verbose := false
   tests := do
     let vectors ← RunTests.Parser.parseFile
-      (parseKat variant.hash.digestBits) (vectorDir / dir / file)
+      (parseKat variant.digestBits) (vectorDir / dir / file)
     vectors.zipIdx.mapM fun (v, i) => do
       let actual ← if byteOriented then do
         unless v.msg.length % 8 == 0 && v.output.length % 8 == 0 do

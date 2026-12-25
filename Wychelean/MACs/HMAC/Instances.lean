@@ -13,11 +13,11 @@ namespace Wychelean.MACs.HMAC
 
 export Wychelean.Hashes.Hash (sha256 sha512 sha3_224 sha3_256 sha3_384 sha3_512)
 
-instance : Compatible sha256 := by constructor <;> decide
-instance : Compatible sha512 := by constructor <;> decide
-instance : Compatible sha3_224 := by constructor <;> decide
-instance : Compatible sha3_256 := by constructor <;> decide
-instance : Compatible sha3_384 := by constructor <;> decide
-instance : Compatible sha3_512 := by constructor <;> decide
+instance : Fact (Compatible sha256) := ⟨by decide⟩
+instance : Fact (Compatible sha512) := ⟨by decide⟩
+instance : Fact (Compatible sha3_224) := ⟨by decide⟩
+instance : Fact (Compatible sha3_256) := ⟨by decide⟩
+instance : Fact (Compatible sha3_384) := ⟨by decide⟩
+instance : Fact (Compatible sha3_512) := ⟨by decide⟩
 
 end Wychelean.MACs.HMAC

@@ -41,8 +41,8 @@ private def evaluateBytes (file : String) (v : HashVector) : IO Digest := do
 
 /-- Evaluate a vector through the bit interface. -/
 private def evaluateBits (file : String) (v : HashVector) : IO Digest := do
-  let msg := (Hash.sha256.ofBytes v.msg.bytes.toVector).take v.msg.length
-  if h : Hash.sha256.ValidLength _ then return Hash.sha256.toBytes (Hash.sha256.hashBits msg h)
+  if h : v.msg.length < 2 ^ 64 then
+    return (sha256_bits (BitVec.ofBytesBEPrefix v.msg.length v.msg.bytes.toVector) h).toBytesBE
   else throw (IO.userError s!"{file}: vector exceeds the SHA256 length bound")
 
 private def knownAnswers (dir file : String) (count : Nat) (byteOriented := true) : Suite where
