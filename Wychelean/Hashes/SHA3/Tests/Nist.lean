@@ -20,9 +20,9 @@ private def Variant.hash : Variant → Hash
 
 /-- Exercise the public bit API on bit-oriented test vectors. -/
 def evaluateBits (variant : Variant) (m : Vector Bit n) : Array UInt8 :=
-  let digest := variant.hash.hashBits (BitVec.ofBitsLE m) (by cases variant <;> trivial)
+  let digest := variant.hash.hashBits m (by cases variant <;> trivial)
   let bytes : ByteVec (variant.hash.digestBits / 8) :=
-    (digest.cast (by cases variant <;> rfl)).toBytesLE
+    bitsToBytes (digest.cast (by cases variant <;> rfl))
   bytes.toArray
 
 /-- Exercise the public byte API on byte-oriented test vectors. -/

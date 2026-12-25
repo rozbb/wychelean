@@ -120,9 +120,9 @@ def shake256 {n} (msg : ByteVec n) (len : Nat) : ByteVec len :=
 abbrev Internal.ofSHA3 {d : Nat} (f : {n : Nat} → BitVec n → BitVec d) : Hash where
   blockBits := Internal.b - 2 * d
   digestBits := d
-  inputLimitBits := none
-  byteOrder := .little
-  hashBits x _ := f x
+  bitOrder := .lsbFirst
+  ValidLength _ := True
+  hashBits x _ := (f (BitVec.ofBitsLE x)).toBitsLE
 
 end SHA3
 

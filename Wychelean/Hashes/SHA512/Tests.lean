@@ -32,22 +32,17 @@ def basic : Suite where
 private def byteDir : String := "shabytetestvectors"
 private def bitDir : String := "shabittestvectors"
 
-example : Hash.BelowLimit Hash.sha512.inputLimitBits (2 ^ 128 - 1) ∧
-    ¬ Hash.BelowLimit Hash.sha512.inputLimitBits (2 ^ 128) := by decide
-
 /-- Evaluate a vector through the byte interface. -/
 private def evaluateBytes (file : String) (v : HashVector) : IO Digest := do
   unless v.msg.length % 8 == 0 do
     throw (IO.userError s!"{file}: byte-oriented vector has a partial byte")
-  if h : Hash.BelowLimit inputLimitBits (8 * v.msg.bytes.size) then
-    return sha512 v.msg.bytes.toVector h
+  if h : 8 * v.msg.bytes.size < 2 ^ 128 then return sha512 v.msg.bytes.toVector h
   else throw (IO.userError s!"{file}: vector exceeds the SHA512 length bound")
 
 /-- Evaluate a vector through the bit interface. -/
 private def evaluateBits (file : String) (v : HashVector) : IO Digest := do
-  if h : Hash.BelowLimit inputLimitBits v.msg.length then
-    let msg := BitVec.ofBytesBEPrefix v.msg.length v.msg.bytes.toVector
-    return (Hash.sha512.hashBits msg h).toBytesBE
+  let msg := (Hash.sha512.ofBytes v.msg.bytes.toVector).take v.msg.length
+  if h : Hash.sha512.ValidLength _ then return Hash.sha512.toBytes (Hash.sha512.hashBits msg h)
   else throw (IO.userError s!"{file}: vector exceeds the SHA512 length bound")
 
 private def knownAnswers (dir file : String) (count : Nat) (byteOriented := true) : Suite where

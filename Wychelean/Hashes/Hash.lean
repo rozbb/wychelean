@@ -1,37 +1,38 @@
 module
 
-public import Wychelean.Utils.Bytes
+public import Wychelean.Utils.Bits
 
 @[expose] public section
 
 namespace Wychelean.Hashes
 
-inductive Hash.ByteOrder where
-  | big
-  | little
+/-- Which bit of a byte comes first in a bit string. -/
+inductive Hash.BitOrder where
+  | msbFirst
+  | lsbFirst
 
-/-- The input limit is exclusive, with `none` for unbounded inputs. -/
-abbrev Hash.BelowLimit (limit : Option Nat) (bits : Nat) : Prop :=
-  match limit with
-  | some bound => bits < bound
-  | none => True
-
-instance (limit : Option Nat) (bits : Nat) : Decidable (Hash.BelowLimit limit bits) := by
-  cases limit <;> unfold Hash.BelowLimit <;> infer_instance
-
-/-- A fixed-output hash on bit strings. -/
+/-- A fixed-output hash on bit strings. Index 0 is the first bit. -/
 structure Hash where
   blockBits : Nat
   digestBits : Nat
-  inputLimitBits : Option Nat
-  byteOrder : Hash.ByteOrder
-  hashBits : {n : Nat} → BitVec n → Hash.BelowLimit inputLimitBits n → BitVec digestBits
+  bitOrder : Hash.BitOrder
+  /-- The input lengths in bits that the hash accepts. -/
+  ValidLength : Nat → Prop
+  [decValidLength : DecidablePred ValidLength]
+  hashBits : {n : Nat} → Vector Bit n → ValidLength n → Vector Bit digestBits
 
-def Hash.hashBytes (H : Hash) (aligned : 8 ∣ H.digestBits) {n : Nat} (msg : ByteVec n)
-    (h : Hash.BelowLimit H.inputLimitBits (8 * n)) : ByteVec (H.digestBits / 8) :=
-  let digest := fun input => (H.hashBits input h).cast (Nat.mul_div_cancel' aligned).symm
-  match H.byteOrder with
-  | .big => (digest (BitVec.ofBytesBE msg)).toBytesBE
-  | .little => (digest (BitVec.ofBytesLE msg)).toBytesLE
+attribute [instance] Hash.decValidLength
+
+/-- Read bytes as a bit string in the bit order of the hash. -/
+def Hash.ofBytes (H : Hash) {n : Nat} (x : ByteVec n) : Vector Bit (8 * n) :=
+  match H.bitOrder with
+  | .msbFirst => (bytesToBits x.reverse).reverse
+  | .lsbFirst => bytesToBits x
+
+/-- Inverse of `Hash.ofBytes`. -/
+def Hash.toBytes (H : Hash) {n : Nat} (x : Vector Bit (8 * n)) : ByteVec n :=
+  match H.bitOrder with
+  | .msbFirst => (bitsToBytes x.reverse).reverse
+  | .lsbFirst => bitsToBytes x
 
 end Wychelean.Hashes

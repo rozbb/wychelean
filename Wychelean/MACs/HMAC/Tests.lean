@@ -15,9 +15,9 @@ open Wychelean.Hashes
 private abbrev boundedHash (block digest limit : Nat) : Hash where
   blockBits := block
   digestBits := digest
-  inputLimitBits := some limit
-  byteOrder := .big
-  hashBits _ _ := 0
+  bitOrder := .msbFirst
+  ValidLength n := n < limit
+  hashBits _ _ := Vector.replicate digest false
 
 example : Compatible (boundedHash 512 256 769) := by constructor <;> decide
 example : ¬ Compatible (boundedHash 512 256 768) := fun h => absurd h.outerValid (by decide)
@@ -25,25 +25,25 @@ example : ¬ Compatible (boundedHash 256 264 521) := fun h => absurd h.fits (by 
 example : ¬ Compatible (boundedHash 513 256 770) := fun h => absurd h.blockAligned (by decide)
 example : ¬ Compatible (boundedHash 512 257 770) := fun h => absurd h.digestAligned (by decide)
 
-/-- Last admissible and first excluded byte lengths under FIPS 198-1 §2.3. -/
+/-- Last admissible and first excluded bit lengths under FIPS 198-1 §2.3. -/
 private abbrev atBoundary (H : Hash) (limit : Nat) : Prop :=
   ValidText H (limit - 1) ∧ ¬ ValidText H limit
 
-example : atBoundary sha256 (2 ^ 61 - 64) := by decide
-example : atBoundary sha512 (2 ^ 125 - 128) := by decide
-example : atBoundary sha3_224 (2 ^ 141 - 144) := by decide
-example : atBoundary sha3_256 (2 ^ 133 - 136) := by decide
-example : atBoundary sha3_384 (2 ^ 101 - 104) := by decide
-example : atBoundary sha3_512 (2 ^ 69 - 72) := by decide
+example : atBoundary sha256 (2 ^ 64 - 512) := by decide
+example : atBoundary sha512 (2 ^ 128 - 1024) := by decide
+example : atBoundary sha3_224 (2 ^ 144 - 1152) := by decide
+example : atBoundary sha3_256 (2 ^ 136 - 1088) := by decide
+example : atBoundary sha3_384 (2 ^ 104 - 832) := by decide
+example : atBoundary sha3_512 (2 ^ 72 - 576) := by decide
 
-example : ValidKey sha256 (2 ^ 61 - 1) ∧ ¬ ValidKey sha256 (2 ^ 61) := by decide
-example : ValidKey sha512 (2 ^ 125 - 1) ∧ ¬ ValidKey sha512 (2 ^ 125) := by decide
+example : ValidKey sha256 (2 ^ 64 - 1) ∧ ¬ ValidKey sha256 (2 ^ 64) := by decide
+example : ValidKey sha512 (2 ^ 128 - 1) ∧ ¬ ValidKey sha512 (2 ^ 128) := by decide
 
 variable (H : Hash) [Compatible H]
 
 private def evaluate {k n : Nat} (key : ByteVec k) (msg : ByteVec n) : IO (ByteVec (L H)) := do
-  if hk : ValidKey H k then
-    if hm : ValidText H n then
+  if hk : ValidKey H (8 * k) then
+    if hm : ValidText H (8 * n) then
       return hmac H key msg hk hm
     else throw (IO.userError "HMAC message too long")
   else throw (IO.userError "HMAC key too long")
