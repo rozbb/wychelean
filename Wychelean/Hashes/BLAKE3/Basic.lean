@@ -50,6 +50,8 @@ def msgPermutation : Vector (Fin 16) 16 :=
 
 /-! Domain-separation flags passed to the compression function (§2.4). -/
 namespace Flags
+/-- No flags set. -/
+def none : UInt32 := 0x00
 def chunkStart : UInt32 := 0x01
 def chunkEnd : UInt32 := 0x02
 def parent : UInt32 := 0x04
@@ -129,136 +131,160 @@ def first8 (s : State) : ChainingValue :=
 
 /-! ## Tree mode of operation (§4) -/
 
-/-- A deferred compression representing either an internal node (producing a 32-byte chaining value)
-or the root node (producing extendable output bytes by incrementing the output block counter
-`t`) (§4.2–§4.4). -/
-structure Output where
-  /-- The chaining value `h` going into the compression. For a chunk, the result of compressing all
-  its blocks but the last, or the mode's key words if it has only one block. For a parent, always
-  the mode's key words. -/
-  inputCV : ChainingValue
-  /-- The message block `m`. For a chunk, its last block, zero-padded. For a parent, the left
-  child's chaining value followed by the right child's. -/
-  blockWords : BlockWords
-  /-- The counter `t` used when computing the chaining value. For a chunk, its index in the input.
-  For a parent, 0. Not used for root output, where `t` is the output block counter instead. -/
-  counter : UInt64
-  /-- The number of message bytes in `blockWords`, not counting padding (`len`). For a parent,
-  always `blockLen`. -/
-  dataLen : UInt32
-  /-- The domain-separation flags, except for `Flags.root`, which is only added when producing root
-  output. -/
+/-! ### Chunks (§4.2) -/
+
+/-- Index of the last block of a chunk. An empty chunk (which occurs only if the whole input is
+empty) still has one block, which is all padding. -/
+def lastBlockIdx (chunk : Array Byte) : Nat :=
+  (max 1 ((chunk.size + blockLen - 1) / blockLen)) - 1
+
+/-- Number of bytes in the last block of a chunk, not counting padding. -/
+def lastBlockLen (chunk : Array Byte) : UInt32 :=
+  (chunk.size - lastBlockIdx chunk * blockLen).toUInt32
+
+/-- Flags for the `i`-th block of a chunk, except for `Flags.root`. -/
+def blockFlags (chunk : Array Byte) (modeFlags : UInt32) (i : Nat) : UInt32 :=
+  modeFlags
+    ||| (if i = 0 then Flags.chunkStart else Flags.none)
+    ||| (if i = lastBlockIdx chunk then Flags.chunkEnd else Flags.none)
+
+/-- Compress every block of a chunk except the last, returning the chaining value to use for the
+last block. If there is only one block, this is `key`. -/
+def compressInitialBlocks (key : ChainingValue) (chunk : Array Byte) (chunkIdx : UInt64)
+    (modeFlags : UInt32) : ChainingValue := Id.run do
+  let mut h := key
+  for i in [0:lastBlockIdx chunk] do
+    let m := readPaddedBlock chunk i
+    h := first8 (compress h m chunkIdx blockLen.toUInt32 (blockFlags chunk modeFlags i))
+  return h
+
+/-- Process a chunk that is not the root, at index `chunkIdx` in the input, returning its chaining
+value. -/
+def processNormalChunk (key : ChainingValue) (chunk : Array Byte) (chunkIdx : UInt64)
+    (modeFlags : UInt32) (_ : chunk.size ≤ chunkLen) : ChainingValue :=
+  let h := compressInitialBlocks key chunk chunkIdx modeFlags
+  let lastIdx := lastBlockIdx chunk
+  let m := readPaddedBlock chunk lastIdx
+  first8 (compress h m chunkIdx (lastBlockLen chunk) (blockFlags chunk modeFlags lastIdx))
+
+/-! ### Root node (§4.4) -/
+
+/-- The inputs to the last compression of the root node, except for the counter and `Flags.root`,
+which are supplied by `RootState.squeeze`. -/
+structure RootState where
+  /-- Input chaining value. -/
+  h : ChainingValue
+  /-- Message block. -/
+  m : BlockWords
+  /-- Number of bytes in `m`, not counting padding. -/
+  len : UInt32
+  /-- All flags other than `Flags.root`. -/
   flags : UInt32
 
-/-- Chaining value of a non-root node: the truncated 8-word compression output (§3.3, §4.2). -/
-def Output.chainingValue (o : Output) : ChainingValue :=
-  first8 (compress o.inputCV o.blockWords o.counter o.dataLen o.flags)
+/-- The `i`-th 64-byte block of output: the root compression with counter `i` (§4.4). -/
+def RootState.squeeze (root : RootState) (i : UInt64) : ByteVec blockLen :=
+  wordsToBytesLE (compress root.h root.m i root.len (root.flags ||| Flags.root))
 
-/-- One 64-byte root output block at output block counter `outputBlockCounter` (§4.4). -/
-def Output.rootOutputBlock (o : Output) (outputBlockCounter : UInt64) : ByteVec blockLen :=
-  wordsToBytesLE (compress o.inputCV o.blockWords outputBlockCounter o.dataLen
-    (o.flags ||| Flags.root))
+/-- Process a chunk that is the root, i.e., the only chunk of the input, up to its last compression
+(§4.2). -/
+def processRootChunk (key : ChainingValue) (chunk : Array Byte) (modeFlags : UInt32)
+    (_ : chunk.size ≤ chunkLen) : RootState :=
+  let lastIdx := lastBlockIdx chunk
+  { h := compressInitialBlocks key chunk 0 modeFlags
+    m := readPaddedBlock chunk lastIdx
+    len := lastBlockLen chunk
+    flags := blockFlags chunk modeFlags lastIdx }
 
-/-- Produce `len` bytes of extendable output from a root `Output` (§4.4). -/
-def Output.rootOutputBytes (o : Output) (len : Nat) : ByteVec len :=
-  let numBlocks := (len + blockLen - 1) / blockLen
-  let blocks : Array (ByteVec blockLen) :=
-    Array.ofFn fun (i : Fin numBlocks) => o.rootOutputBlock i.val.toUInt64
-  Vector.ofFn fun (i : Fin len) =>
-    have hb : i.val / blockLen < blocks.size := by
-      simp only [blocks, Array.size_ofFn, numBlocks, blockLen]
-      omega
-    blocks[i.val / blockLen][i.val % blockLen]'(Nat.mod_lt _ (by decide))
+/-! ### Parent nodes (§4.3) -/
 
-/-- Process a single chunk of at most `chunkLen` bytes, at index `chunkCounter` in the whole input,
-returning its final block as an `Output` (§4.2). Only the empty input has an empty chunk, which is
-processed as one all-zero block of length 0. -/
-def processChunk (key : ChainingValue) (chunk : Array Byte) (chunkCounter : UInt64)
-    (modeFlags : UInt32) (_ : chunk.size ≤ chunkLen) : Output := Id.run do
-  let lastBlockIdx := (max 1 ((chunk.size + blockLen - 1) / blockLen)) - 1
-  let startFlag (i : Nat) : UInt32 := if i = 0 then Flags.chunkStart else 0
-  let mut cv := key
-  for i in [0:lastBlockIdx] do
-    let m := readPaddedBlock chunk i
-    cv := first8 (compress cv m chunkCounter blockLen.toUInt32 (modeFlags ||| startFlag i))
-  return {
-    inputCV := cv
-    blockWords := readPaddedBlock chunk lastBlockIdx
-    counter := chunkCounter
-    dataLen := (chunk.size - lastBlockIdx * blockLen).toUInt32
-    flags := modeFlags ||| startFlag lastBlockIdx ||| Flags.chunkEnd }
+/-- Process a parent node that is not the root, returning its chaining value (§4.3.1). -/
+def processNormalParent (key leftCV rightCV : ChainingValue) (modeFlags : UInt32) : ChainingValue :=
+  first8 (compress key (leftCV ++ rightCV) 0 blockLen.toUInt32 (modeFlags ||| Flags.parent))
 
-/-- Combine two 8-word child chaining values into a parent `Output` (§4.3.1). -/
-def parentOutput (key : ChainingValue) (leftCV rightCV : ChainingValue) (modeFlags : UInt32) :
-    Output :=
-  let blockWords : BlockWords :=
-    Vector.ofFn fun i => if h : i.val < 8 then leftCV[i.val] else rightCV[i.val - 8]
-  { inputCV := key
-    blockWords := blockWords
-    counter := 0
-    dataLen := blockLen.toUInt32
-    flags := Flags.parent ||| modeFlags }
+/-- Process a parent node that is the root, up to its compression (§4.3.1). -/
+def processRootParent (key leftCV rightCV : ChainingValue) (modeFlags : UInt32) : RootState :=
+  { h := key
+    m := leftCV ++ rightCV
+    len := blockLen.toUInt32
+    flags := modeFlags ||| Flags.parent }
 
-/-- Number of chunks in the left subtree of a tree with `numChunks > 1` chunks: the largest power
-of two strictly less than `numChunks`, ensuring left subtrees are full and big (§4.3.2). -/
-def leftSubtreeChunks (numChunks : Nat) : Nat :=
+/-- Number of chunks in the left subtree of a tree with `numChunks` chunks: the largest power of two
+strictly less than `numChunks` (§4.3.2). A tree with only one chunk has no subtrees. -/
+def leftSubtreeChunks (numChunks : Nat) (_ : 1 < numChunks) : Nat :=
   2 ^ Nat.log2 (numChunks - 1)
 
-theorem leftSubtreeChunks_pos {n : Nat} : 0 < leftSubtreeChunks n :=
+theorem leftSubtreeChunks_pos {n : Nat} (hn : 1 < n) : 0 < leftSubtreeChunks n hn :=
   Nat.two_pow_pos _
 
-theorem leftSubtreeChunks_lt {n : Nat} (hn : 1 < n) : leftSubtreeChunks n < n := by
+theorem leftSubtreeChunks_lt {n : Nat} (hn : 1 < n) : leftSubtreeChunks n hn < n := by
   unfold leftSubtreeChunks
   have h1 : n - 1 ≠ 0 := by omega
   have hle : 2 ^ Nat.log2 (n - 1) ≤ n - 1 := Nat.log2_self_le h1
   omega
 
-/-- Compute the root `Output` of the subtree covering `numChunks` consecutive chunks starting at
-chunk index `firstChunk` (§4.3.2). -/
-def treeOutput (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32)
-    (firstChunk numChunks : Nat) : Output :=
+/-- Chaining value of the non-root subtree covering `numChunks` consecutive chunks starting at chunk
+index `firstChunk` (§4.3.2). -/
+def subtreeCV (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32)
+    (firstChunk numChunks : Nat) : ChainingValue :=
   if h : numChunks ≤ 1 then
     let start := firstChunk * chunkLen
     let chunk := input.extract start (start + chunkLen)
-    processChunk key chunk firstChunk.toUInt64 modeFlags (by
+    processNormalChunk key chunk firstChunk.toUInt64 modeFlags (by
       simp only [chunk, Array.size_extract]; omega)
   else
     have hn : 1 < numChunks := by omega
-    have hlt : leftSubtreeChunks numChunks < numChunks := leftSubtreeChunks_lt hn
-    have hpos : 0 < leftSubtreeChunks numChunks := leftSubtreeChunks_pos
-    let leftN := leftSubtreeChunks numChunks
-    let leftCV := (treeOutput key input modeFlags firstChunk leftN).chainingValue
-    let rightCV :=
-      (treeOutput key input modeFlags (firstChunk + leftN) (numChunks - leftN)).chainingValue
-    parentOutput key leftCV rightCV modeFlags
+    have hlt := leftSubtreeChunks_lt hn
+    have hpos := leftSubtreeChunks_pos hn
+    let leftN := leftSubtreeChunks numChunks hn
+    let rightN := numChunks - leftN
+    let leftCV := subtreeCV key input modeFlags firstChunk leftN
+    let rightCV := subtreeCV key input modeFlags (firstChunk + leftN) rightN
+    processNormalParent key leftCV rightCV modeFlags
 termination_by numChunks
 
-/-- Compute the root `Output` for an arbitrary byte array in a given mode (§4). -/
-def rootOutput (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) : Output :=
-  let numChunks := max 1 ((input.size + chunkLen - 1) / chunkLen)
-  treeOutput key input modeFlags 0 numChunks
+/-- Process the whole tree up to the last compression of its root (§4.3.2). If there is only one
+chunk, it is the root. Otherwise, the root is the parent of the two topmost subtrees. -/
+def processTree (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) : RootState :=
+  if h : input.size ≤ chunkLen then
+    processRootChunk key input modeFlags h
+  else
+    let numChunks := (input.size + chunkLen - 1) / chunkLen
+    have hn : 1 < numChunks := by simp only [numChunks, chunkLen] at *; omega
+    let leftN := leftSubtreeChunks numChunks hn
+    let rightN := numChunks - leftN
+    let leftCV := subtreeCV key input modeFlags 0 leftN
+    let rightCV := subtreeCV key input modeFlags leftN rightN
+    processRootParent key leftCV rightCV modeFlags
+
+/-- Hash `input` in the mode given by `key` and `modeFlags`: process the tree, then squeeze output
+blocks `0, 1, …` from the root, truncating to `len` bytes (§4.4). -/
+def rootHash (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) (len : Nat) :
+    ByteVec len :=
+  let root := processTree key input modeFlags
+  let numBlocksOut := (len + blockLen - 1) / blockLen
+  let blocks := (Vector.range numBlocksOut).flatMap fun i => root.squeeze i.toUInt64
+  (blocks.take len).cast (by simp only [numBlocksOut, blockLen]; omega)
 
 /-! ## Hashing modes (§1.1, §4.1, §4.4) -/
 
 /-- Unkeyed BLAKE3 hashing (`hash`), returning `outputLen` bytes (default 32) (§1.1, §4.4). -/
 def hash {n : Nat} (input : ByteVec n) (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
-  (rootOutput iv input.toArray 0).rootOutputBytes outputLen
+  rootHash iv input.toArray Flags.none outputLen
 
 /-- Keyed BLAKE3 hashing (`keyed_hash`) with a 32-byte key, returning `outputLen` bytes
 (default 32) (§1.1, §4.1, §4.4). -/
 def keyedHash {n : Nat} (key : ByteVec keyLen) (input : ByteVec n) (outputLen : Nat := defaultOutLen) :
     ByteVec outputLen :=
   let keyWords := wordsOfBytesLE (n := 8) key
-  (rootOutput keyWords input.toArray Flags.keyedHash).rootOutputBytes outputLen
+  rootHash keyWords input.toArray Flags.keyedHash outputLen
 
 /-- BLAKE3 key derivation (`derive_key`) from a byte-vector context and key material, returning
 `outputLen` bytes (default 32) (§1.1, §4.1, §4.4). -/
 def deriveKey {c n : Nat} (context : ByteVec c) (keyMaterial : ByteVec n)
     (outputLen : Nat := defaultOutLen) : ByteVec outputLen :=
   let contextKey :=
-    wordsOfBytesLE (n := 8)
-      ((rootOutput iv context.toArray Flags.deriveKeyContext).rootOutputBytes keyLen)
-  (rootOutput contextKey keyMaterial.toArray Flags.deriveKeyMaterial).rootOutputBytes outputLen
+    wordsOfBytesLE (n := 8) (rootHash iv context.toArray Flags.deriveKeyContext keyLen)
+  rootHash contextKey keyMaterial.toArray Flags.deriveKeyMaterial outputLen
 
 /-- BLAKE3 key derivation (`derive_key`) with a UTF-8 context string (§1.1, §4.1). -/
 def deriveKeyStr {n : Nat} (context : String) (keyMaterial : ByteVec n)
