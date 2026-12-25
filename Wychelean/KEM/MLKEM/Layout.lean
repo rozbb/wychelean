@@ -21,9 +21,7 @@ structure Dk (p : ParameterSet) where
 instance : ByteLayout (Dk p) (dkLen p) where
   pack d := d.pke ‖ d.ek ‖ d.h ‖ d.z
   unpack b :=
-    let (b, z) := split b (dkPKELen p + ekLen p + hashLen) seedLen
-    let (b, h) := split b (dkPKELen p + ekLen p) hashLen
-    let (pke, ek) := split b (dkPKELen p) (ekLen p)
+    let (pke, ek, h, z) := splits b [dkPKELen p, ekLen p, hashLen, seedLen]
     ⟨pke, ek, h, z⟩
 
 end Wychelean.KEM.MLKEM
