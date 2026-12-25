@@ -38,7 +38,7 @@ def turboShake128 {n} (M : ByteVec n) (D : Byte) (L : Nat)
   -- §2.2 Table 1: Capacity of TurboSHAKE128 is 32 bytes
   Internal.turboShake 256 M D L
 
-/-- TurboSHAKE128, RFC 9861 §2. Any finite byte string; `L`-byte output. The domain separation
+/-- TurboSHAKE256, RFC 9861 §2. Any finite byte string; `L`-byte output. The domain separation
 byte `D` lies in [0x01, 0x7F]. Technically `D` is optional in the spec, but we require it. -/
 def turboShake256 {n} (M : ByteVec n) (D : Byte) (L : Nat)
     (_ : 0 < D ∧ D < 0x80 := by decide) : ByteVec L :=
