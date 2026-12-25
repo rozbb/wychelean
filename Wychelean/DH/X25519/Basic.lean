@@ -71,9 +71,13 @@ instance: Curve.IsElliptic where
 
 /-- Base point u-coordinate from <https://www.rfc-editor.org/rfc/rfc7748.html#section-4.1> -/
 def BasePointU: BaseField := 9
-/-- Base point v-coordinate from <https://www.rfc-editor.org/rfc/rfc7748.html#section-4.1> -/
+/--
+Base point v-coordinate from <https://www.rfc-editor.org/rfc/rfc7748.html#section-4.1>, as corrected
+by erratum 4730 <https://www.rfc-editor.org/errata/eid4730>. The RFC originally printed the negative
+of this value, which corresponds to the negative of the edwards25519 base point.
+-/
 def BasePointV: BaseField :=
-  14781619447589544791020593568409986887264606134616475288964881837755586237401
+  43114425171068552920764898935933967039370386198203806730763910166200978582548
 
 /-- Since `Curve` is elliptic, lying on the curve already implies nonsingularity -/
 theorem basePoint_nonsingular: Curve.toAffine.Nonsingular BasePointU BasePointV :=
