@@ -1,0 +1,3 @@
+# Poly1305 Known Answer Tests
+
+* `wycheproof_chacha20_poly1305_test.json` comes unchanged from the [Wycheproof](https://github.com/C2SP/wycheproof) project at commit `e0df04e0c033f2d25c5051dd06230336c7822358` (Apache 2.0; see `LICENSE.Wycheproof`): [`chacha20_poly1305_test.json`](https://github.com/C2SP/wycheproof/blob/e0df04e0c033f2d25c5051dd06230336c7822358/testvectors_v1/chacha20_poly1305_test.json "sha256sum: fe61d25f90e1bde4461d00eafe61049e5f29bd999f36b766df9cda90906ad53d"). Wycheproof has no file for Poly1305 alone, so these are vectors for the AEAD of RFC 8439 §2.8. Only the tags are checked, not the encryption. The 9 cases (out of 325) whose nonce is not 96 bits long have no tag to check.
