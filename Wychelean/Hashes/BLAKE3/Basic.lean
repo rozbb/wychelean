@@ -12,7 +12,7 @@ Covers the compression function (§3), chunk and binary Merkle tree processing (
 extendable output (§4.4), and all three modes (§1.1):
 - `hash` (unkeyed hashing / XOF)
 - `keyedHash` (32-byte keyed MAC / PRF)
-- `deriveKey` / `deriveKeyStr` (two-phase KDF)
+- `deriveKey` (two-phase KDF)
 -/
 
 @[expose] public section
