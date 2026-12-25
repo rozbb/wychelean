@@ -34,8 +34,8 @@ public def c2sp : Suite where
   tests := do
     let mut tests := #[]
     -- Example 1: hash("IETF"), checking every intermediate round state and final hash
-    let ietf : ByteVec 4 := #v[0x49, 0x45, 0x54, 0x46]
-    let m0 := readPaddedBlock ietf.toArray 0
+    let ietf : Array UInt8 := "IETF".toUTF8.data
+    let m0 := readPaddedBlock ietf 0
     let flags := Flags.chunkStart ||| Flags.chunkEnd ||| Flags.root
     let expectedRounds : List String := [
       "d7737c52 a0d29b6a d3b4f608 e20caed2 49091c17 b1abb189 961f03ba c3474f4e a7590324 9c110e95 f77c59cc b47c3370 9c1aed89 b7c28f82 bab6db43 e634ca3e",
@@ -60,7 +60,7 @@ public def c2sp : Suite where
       (wordsToHex compOut.toArray))
     tests := tests.push (check "hash(\"IETF\") digest"
       "83a2de1ee6f4e6ab686889248f4ec0cf4cc5709446a682ffd1cbb4d6165181e2"
-      (toHex (hash ietf (by decide))))
+      (toHex (hash ietf.toVector (by decide))))
 
     -- Example 2: keyed_hash(0xaa^1024 || 0xbb^1024, key=0xcc^32)
     let keyCC : ByteVec keyLen := Vector.replicate keyLen (0xcc : UInt8)

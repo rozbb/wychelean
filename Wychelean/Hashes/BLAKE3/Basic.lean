@@ -257,8 +257,8 @@ def processTree (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) 
     processRootParent key leftCV rightCV modeFlags
 
 /-- Hash `input` in the mode given by `key` and `modeFlags`: process the tree, then squeeze output
-blocks `0, 1, …` from the root, truncating to `len` bytes (§4.4). The size limits are imposed by the spec.
-(§1.1). They ensure that the 64-bit chunk and output counters do not wrap. -/
+blocks `0, 1, …` from the root, truncating to `len` bytes (§4.4). The size limits are imposed by
+the spec (§1.1). They ensure that the 64-bit chunk and output counters do not wrap. -/
 def rootHash (key : ChainingValue) (input : Array Byte) (modeFlags : UInt32) (len : Nat)
     (_ : input.size < 2 ^ 64) (_ : len < 2 ^ 64) : ByteVec len :=
   let root := processTree key input modeFlags
